@@ -1,0 +1,116 @@
+<p align="center">
+  <img src="public/gitvora.svg" width="96" height="96" alt="Gitvora logo">
+</p>
+
+<h1 align="center">Gitvora</h1>
+
+<p align="center">A fast, friendly Git client for Linux.</p>
+
+Gitvora is an open-source desktop Git client for Ubuntu and other Linux
+distributions. It follows the familiar GitHub Desktop workflow: review your
+changes, stage them, write a commit, and sync with your remote, all without
+leaving the app. GitHub is the primary integration, and GitLab, Bitbucket and
+any other Git server work too.
+
+> Gitvora is an independent project. It is not affiliated with or endorsed by
+> GitHub, Inc.
+
+## Screenshots
+
+| Changes | History |
+|---|---|
+| ![Changes view](docs/screenshots/changes-light.png) | ![History view](docs/screenshots/history-dark.png) |
+
+| Split diff | Branches |
+|---|---|
+| ![Split diff](docs/screenshots/split-diff-dark.png) | ![Branch list](docs/screenshots/branches-dark.png) |
+
+## Features
+
+- **Changes**: modified, added, deleted, renamed, untracked and conflicted
+  files; stage or unstage per file or all at once; discard (to the trash) with
+  confirmation; ignore files; resolve conflicts with ours, theirs, a merge tool
+  or by marking them resolved.
+- **Diffs**: unified and side-by-side, line numbers, syntax highlighting,
+  intra-line highlights, hide whitespace, wrap, jump between changes, image
+  previews, and protection for very large or binary files.
+- **Commits**: summary and description, amend, undo last commit, Git hooks and
+  commit signing from your Git configuration.
+- **Branches**: create (from current, default or any commit), switch (stash or
+  bring your changes), rename, delete locally or on the remote, merge or squash
+  merge, compare branches.
+- **Sync**: fetch, pull (choose merge or rebase when diverged), push, publish
+  branches, force push with lease after confirmation, progress and cancel.
+- **History**: fast paginated history, search, unpushed markers, tags, revert,
+  cherry-pick, reset (soft or mixed), check out commits.
+- **More Git**: stashes, tags, worktrees, remotes, submodules, Git LFS
+  awareness, `.gitignore` editor, per-repository identity.
+- **GitHub and GitHub Enterprise**: sign in through your browser (device flow)
+  or with a token, use multiple accounts, browse and clone your repositories,
+  publish public or private repositories, list and create pull requests with
+  CI status.
+- **Desktop**: light, dark and system themes, custom title bar with menus,
+  configurable keyboard shortcuts, drag and drop folders, open in editor or
+  file manager.
+
+## Installation
+
+```bash
+sudo snap install gitvora
+```
+
+This is a strictly confined snap. See [INSTALLATION.md](INSTALLATION.md) for
+optional interfaces, deb, rpm and AppImage packages. The snap becomes
+available once it is published to the Snap Store.
+
+## Supported distributions
+
+Ubuntu 22.04 and newer, Debian 12+, Fedora 40+, Linux Mint 21+, Pop!_OS,
+Zorin OS, and other distributions that support snaps or WebKitGTK 4.1. It
+works on both Wayland and X11 and on any desktop environment.
+
+## Technology
+
+| Layer | Stack |
+|---|---|
+| UI | React 19, TypeScript, Vite, Tailwind CSS 4, Zustand, Lucide icons |
+| Desktop | Tauri 2 (Rust), WebKitGTK |
+| Git | The official `git` CLI, run without a shell and parsed into structured data |
+| Secrets | System keyring (Secret Service) |
+| Packaging | Snapcraft (core26, strict), deb, rpm, AppImage |
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Development
+
+```bash
+npm install
+npm run tauri dev
+```
+
+Prerequisites, tests and the browser preview harness are covered in
+[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). Snap packaging is covered in
+[docs/SNAPCRAFT.md](docs/SNAPCRAFT.md).
+
+## Known limitations
+
+- Browser sign-in needs a GitHub OAuth App client id, either set at build
+  time or in Settings. Personal access tokens always work.
+- Pull and merge requests for GitLab and Bitbucket open in the browser. There
+  is no API integration for them yet.
+- Staging works per file. Staging individual lines or hunks is not supported
+  yet.
+- Rebasing is supported for pull and for continuing or aborting a rebase.
+  Interactive rebase is not supported.
+- In the snap, host-installed credential helpers, editors and hook tools are
+  unavailable because of strict confinement. See
+  [docs/SNAPCRAFT.md](docs/SNAPCRAFT.md).
+
+## Contributing
+
+Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+[MIT](LICENSE). Third-party components are listed in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
