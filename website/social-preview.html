@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- Source for assets/social-preview.png (1280x640, the GitHub repository social preview). Not linked from the site. -->
+    <meta name="robots" content="noindex" />
+    <title>Gitvora social preview</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Instrument+Sans:wght@400..600&family=JetBrains+Mono:wght@400;500&display=block"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        width: 1280px;
+        height: 640px;
+        overflow: hidden;
+      }
+      .card {
+        position: relative;
+        width: 1280px;
+        height: 640px;
+        display: grid;
+        grid-template-columns: 610px 1fr;
+        align-items: center;
+        background: var(--paper);
+        overflow: hidden;
+      }
+      .card__copy {
+        padding: 0 0 0 72px;
+      }
+      .card .brand {
+        font-size: 30px;
+        gap: 12px;
+        margin-bottom: 44px;
+      }
+      .card .display {
+        font-size: 70px;
+        max-width: none;
+        text-wrap: wrap;
+      }
+      .card__sub {
+        margin: 28px 0 0;
+        font-size: 24px;
+        line-height: 1.4;
+        color: var(--slate);
+        max-width: 22ch;
+      }
+      .card__tags {
+        margin-top: 36px;
+        font: 600 17px / 1 var(--font-body);
+        color: var(--ink);
+        display: flex;
+        gap: 22px;
+      }
+      .card .app {
+        width: 760px;
+        transform: translateX(16px);
+        font-size: 13px;
+        animation: none;
+      }
+      .card .app__body {
+        display: grid;
+        grid-template-columns: 200px 1fr;
+        min-height: 360px;
+      }
+      .card .app__side {
+        order: 0;
+        display: flex;
+        flex-direction: column;
+        border-right: 1px solid var(--hair);
+      }
+      .card .app__side .app__tabs {
+        display: grid;
+      }
+      .card .app__side .app__files {
+        display: block;
+      }
+      .card .app__tool--sync {
+        display: flex;
+      }
+      .card .app__toolbar {
+        grid-template-columns: 1fr 1fr 1fr;
+      }
+      .card .app__diff {
+        font-size: 12.5px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="card__copy">
+        <div class="brand"><img src="assets/gitvora.svg" alt="" width="44" height="44" /><span>Gitvora</span></div>
+        <h1 class="display">Git, without the guesswork.</h1>
+        <p class="card__sub">A free, open-source desktop Git client for Linux.</p>
+        <div class="card__tags"><span>Ubuntu</span><span>Debian</span><span>Fedora</span><span>Arch</span></div>
+      </div>
+      <figure class="app" aria-hidden="true">
+        <div class="app__titlebar"><img src="assets/gitvora.svg" alt="" width="14" height="14" /><span>Gitvora</span><span class="app__dots"><i></i><i></i><i></i></span></div>
+        <div class="app__toolbar">
+          <div class="app__tool"><small>Current repository</small><b>gitvora</b></div>
+          <div class="app__tool"><small>Current branch</small><b>fix/hunk-parser</b></div>
+          <div class="app__tool app__tool--sync"><small>Last fetched just now</small><b>Push origin 1</b></div>
+        </div>
+        <div class="app__body">
+          <div class="app__side">
+            <div class="app__tabs"><span class="is-on">Changes <em>2</em></span><span>History</span></div>
+            <ul class="app__files">
+              <li class="is-on"><span>src/git/<b>diff.rs</b></span><i class="st st--mod"></i></li>
+              <li><span>src/git/<b>patch.rs</b></span><i class="st st--mod"></i></li>
+            </ul>
+            <div class="app__commit">
+              <input class="app__summary" value="Parse hunk ranges" readonly />
+              <button class="app__commitbtn" type="button">Commit 2 lines to fix/hunk-parser</button>
+            </div>
+          </div>
+          <div class="app__diff">
+            <div class="app__diffhead"><span>src/git/diff.rs</span><span class="app__stat"><ins>+3</ins> <del>−2</del></span></div>
+            <div class="hunk">@@ -88,9 +88,10 @@ fn parse_hunk_header(line: &amp;str)</div>
+            <ol class="code">
+              <li class="ln"><span class="g">88</span><code>    let rest = line.strip_prefix("@@ ")?;</code></li>
+              <li class="ln"><span class="g">89</span><code>    let end = rest.find(" @@")?;</code></li>
+              <li class="ln ln--del"><span class="g">90</span><code>-    let (old, new) = ranges.split_at(1);</code></li>
+              <li class="ln ln--add" data-staged><button class="g" aria-pressed="true">90</button><code>+    let mut it = ranges.split_whitespace();</code></li>
+              <li class="ln ln--add" data-staged><button class="g" aria-pressed="true">91</button><code>+    let (old_start, old_count) = parse_range(it.next()?);</code></li>
+              <li class="ln"><span class="g">92</span><code>    let section = rest[end + 3..].trim();</code></li>
+              <li class="ln ln--del"><span class="g">92</span><code>-    debug!("hunk at {}", line);</code></li>
+              <li class="ln ln--add"><span class="g">93</span><code>+    log::trace!("hunk {old_start},{old_count}");</code></li>
+              <li class="ln"><span class="g">94</span><code>    Some(Hunk::new(old_start, old_count, section))</code></li>
+            </ol>
+          </div>
+        </div>
+      </figure>
+    </div>
+  </body>
+</html>

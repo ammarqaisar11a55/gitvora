@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Gitvora: a Git client for Linux</title>
+    <meta
+      name="description"
+      content="Gitvora is a free, open-source desktop Git client for Ubuntu, Fedora and every other Linux. Stage exact lines, rewrite history safely and work with GitHub, GitLab or any Git server."
+    />
+    <meta name="theme-color" content="#F2F4F7" />
+    <meta property="og:title" content="Gitvora: a Git client for Linux" />
+    <meta property="og:description" content="Review each change, stage the exact lines you want, and sync with any Git server." />
+    <meta property="og:image" content="assets/social-preview.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:alt" content="Gitvora: Git, without the guesswork. A free, open-source desktop Git client for Linux." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="assets/gitvora.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Instrument+Sans:wght@400..600&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="nav" data-nav>
+      <div class="wrap nav__inner">
+        <a class="brand" href="#top" aria-label="Gitvora home">
+          <img src="assets/gitvora.svg" alt="" width="28" height="28" />
+          <span>Gitvora</span>
+        </a>
+        <nav class="nav__links" aria-label="Main">
+          <a href="#features">Features</a>
+          <a href="#download">Download</a>
+          <a href="https://github.com/ammarqaisar11a55/gitvora#readme">Docs</a>
+        </nav>
+        <a class="btn btn--ghost nav__gh" href="https://github.com/ammarqaisar11a55/gitvora">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" /><path d="M9 18c-4.51 2-5-2-7-2" /></svg>
+          <span>Source</span>
+        </a>
+      </div>
+    </header>
+
+    <main id="main">
+      <!-- Hero: the product itself, live. -->
+      <section class="hero" id="top">
+        <div class="wrap hero__grid">
+          <div class="hero__copy">
+            <h1 class="display">Git, without the guesswork.</h1>
+            <p class="lede">
+              Gitvora is a free, open-source desktop app for Ubuntu, Fedora and every other Linux. See every change, stage the exact lines you want, and sync with
+              GitHub, GitLab or any Git server.
+            </p>
+            <div class="hero__actions">
+              <a class="btn btn--primary btn--lg" href="#download" data-download-primary>
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /><path d="M12 15V3" /></svg>
+                <span>Download for Linux</span>
+              </a>
+              <a class="btn btn--ghost btn--lg" href="https://github.com/ammarqaisar11a55/gitvora">View the source</a>
+            </div>
+            <p class="hero__note">Packages for Debian, Ubuntu, Fedora and openSUSE, plus an AppImage that runs anywhere. MIT licensed.</p>
+          </div>
+
+          <figure class="app" data-demo aria-label="Interactive preview of Gitvora">
+            <div class="app__titlebar" aria-hidden="true">
+              <img src="assets/gitvora.svg" alt="" width="14" height="14" />
+              <span>Gitvora</span>
+              <span class="app__dots"><i></i><i></i><i></i></span>
+            </div>
+            <div class="app__toolbar" aria-hidden="true">
+              <div class="app__tool"><small>Current repository</small><b>gitvora</b></div>
+              <div class="app__tool"><small>Current branch</small><b>fix/hunk-parser</b></div>
+              <div class="app__tool app__tool--sync"><small>Last fetched just now</small><b>Push origin <span data-ahead>0</span></b></div>
+            </div>
+            <div class="app__body">
+              <div class="app__side">
+                <div class="app__tabs" aria-hidden="true"><span class="is-on">Changes <em data-filecount>2</em></span><span>History</span></div>
+                <ul class="app__files" aria-hidden="true">
+                  <li class="is-on"><span>src/git/<b>diff.rs</b></span><i class="st st--mod"></i></li>
+                  <li><span>src/git/<b>patch.rs</b></span><i class="st st--mod"></i></li>
+                </ul>
+                <div class="app__commit">
+                  <label class="sr-only" for="demo-summary">Commit summary</label>
+                  <input id="demo-summary" class="app__summary" data-summary placeholder="Summary (required)" autocomplete="off" />
+                  <button class="app__commitbtn" type="button" data-commit disabled>Commit to fix/hunk-parser</button>
+                </div>
+              </div>
+              <div class="app__diff" role="group" aria-label="Diff of src/git/diff.rs. Select line numbers to stage single lines.">
+                <div class="app__diffhead" aria-hidden="true"><span>src/git/diff.rs</span><span class="app__stat"><ins data-adds>+3</ins> <del data-dels>−2</del></span></div>
+                <div class="hunk" aria-hidden="true">@@ -88,9 +88,10 @@ fn parse_hunk_header(line: &amp;str)</div>
+                <ol class="code" data-code>
+                  <li class="ln"><span class="g">88</span><code>    let rest = line.strip_prefix("@@ ")?;</code></li>
+                  <li class="ln"><span class="g">89</span><code>    let end = rest.find(" @@")?;</code></li>
+                  <li class="ln ln--del" data-line="a"><button class="g" type="button" aria-pressed="false" aria-label="Select removed line 90">90</button><code>-    let (old, new) = ranges.split_at(1);</code></li>
+                  <li class="ln ln--add" data-line="b"><button class="g" type="button" aria-pressed="false" aria-label="Select added line 90">90</button><code>+    let mut it = ranges.split_whitespace();</code></li>
+                  <li class="ln ln--add" data-line="c"><button class="g" type="button" aria-pressed="false" aria-label="Select added line 91">91</button><code>+    let (old_start, old_count) = parse_range(it.next()?);</code></li>
+                  <li class="ln"><span class="g">92</span><code>    let section = rest[end + 3..].trim();</code></li>
+                  <li class="ln ln--del" data-line="d"><button class="g" type="button" aria-pressed="false" aria-label="Select removed line 92">92</button><code>-    debug!("hunk at {}", line);</code></li>
+                  <li class="ln ln--add" data-line="e"><button class="g" type="button" aria-pressed="false" aria-label="Select added line 93">93</button><code>+    log::trace!("hunk {old_start},{old_count}");</code></li>
+                  <li class="ln"><span class="g">94</span><code>    Some(Hunk::new(old_start, old_count, section))</code></li>
+                </ol>
+                <div class="app__selbar" data-selbar hidden>
+                  <span data-selcount>0 lines selected</span>
+                  <button type="button" class="app__stage" data-stage>Stage lines</button>
+                </div>
+              </div>
+            </div>
+            <figcaption class="app__toast" data-toast role="status" aria-live="polite"></figcaption>
+          </figure>
+        </div>
+        <div class="wrap"><p class="hero__hint">Try it: click the line numbers in the preview, stage them, then commit. <button type="button" class="linkbtn" data-replay hidden>Start over</button></p></div>
+      </section>
+
+      <!-- Distro index band -->
+      <section class="distros" aria-labelledby="distros-title">
+        <div class="wrap distros__inner">
+          <h2 id="distros-title" class="distros__title">Packaged for the Linux you already use</h2>
+          <ul class="distros__list">
+            <li>Ubuntu</li>
+            <li>Debian</li>
+            <li>Fedora</li>
+            <li>Linux Mint</li>
+            <li>Pop!_OS</li>
+            <li>Zorin OS</li>
+            <li>openSUSE</li>
+            <li>Arch Linux</li>
+          </ul>
+          <p class="distros__foot">x86_64 and aarch64. Wayland and X11, any desktop.</p>
+        </div>
+      </section>
+
+      <!-- Editorial stack: line staging -->
+      <section class="story" id="features" aria-labelledby="story-title">
+        <div class="wrap">
+          <div class="story__text">
+            <h2 id="story-title" class="h2">Commit exactly what you meant.</h2>
+            <p>
+              Mixed a bug fix with a debug print? Drag across the line numbers to pick the lines that belong in this commit. Gitvora stages only those, and leaves
+              the rest in your working tree for later.
+            </p>
+            <p class="story__aside">Click a hunk header to take the whole hunk. Discard a single stray line just as easily.</p>
+          </div>
+          <figure class="shot shot--wide">
+            <img
+              src="assets/shots/staging-crop.png"
+              width="2260"
+              height="880"
+              alt="Gitvora's changes view with lines of a diff selected and a bar offering Stage lines or Discard lines"
+              loading="lazy"
+              decoding="async"
+            />
+          </figure>
+        </div>
+      </section>
+
+      <!-- Bento: one tile leads -->
+      <section class="bento-sec" aria-labelledby="bento-title">
+        <div class="wrap">
+          <h2 id="bento-title" class="h2 bento-sec__title">The daily work, all in one window.</h2>
+          <div class="bento">
+            <article class="tile tile--lead">
+              <div class="tile__text">
+                <h3>Tidy your history before you share it.</h3>
+                <p>Reorder commits, reword messages, squash fixups into the commit they fix, or drop one entirely. Gitvora warns you before you rewrite anything already pushed.</p>
+              </div>
+              <div class="tile__media">
+                <img src="assets/shots/edit-history-crop.png" width="1448" height="940" alt="The Edit history dialog listing four commits, each with a Keep menu and move buttons" loading="lazy" decoding="async" />
+              </div>
+            </article>
+            <article class="tile tile--dark tile--diff">
+              <div class="tile__text">
+                <h3>Diffs you can read.</h3>
+                <p>Unified or side by side, with syntax highlighting and the changed words marked inside each line.</p>
+              </div>
+              <div class="tile__media">
+                <img src="assets/shots/split-crop.png" width="1194" height="660" alt="A side-by-side diff of a commit in dark theme, with removed and added lines aligned" loading="lazy" decoding="async" />
+              </div>
+            </article>
+            <article class="tile tile--dark tile--branches">
+              <div class="tile__text">
+                <h3>Branches and pull requests together.</h3>
+                <p>Switch, compare and merge from one list. Open pull requests sit next to your branches, with CI status.</p>
+              </div>
+              <div class="tile__media">
+                <img src="assets/shots/branches-crop.png" width="740" height="760" alt="The branch list showing the default branch, recent branches and remote branches" loading="lazy" decoding="async" />
+              </div>
+            </article>
+            <article class="tile tile--list">
+              <h3>The parts of Git that usually send you to a terminal.</h3>
+              <dl class="facts">
+                <div><dt>Conflicts</dt><dd>Take ours, take theirs, open your merge tool, then continue or abort.</dd></div>
+                <div><dt>Stashes</dt><dd>Switching branches asks whether to leave your changes behind or bring them along.</dd></div>
+                <div><dt>Pushes</dt><dd>A rejected push offers to pull first. Force push uses a lease and always asks.</dd></div>
+                <div><dt>Worktrees, tags, submodules</dt><dd>Created, browsed and cleaned up from the Repository menu.</dd></div>
+              </dl>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Offset: theme switcher (motion answers the click) -->
+      <section class="themes" aria-labelledby="themes-title">
+        <div class="wrap themes__grid">
+          <div class="themes__copy">
+            <h2 id="themes-title" class="h2">Light, dark, or whatever your desktop says.</h2>
+            <p>Gitvora follows your system theme on GNOME, KDE Plasma, Cinnamon and others, and switches the moment you do. Prefer one look? Pin it in Settings.</p>
+            <div class="seg" role="radiogroup" aria-label="Preview theme" data-theme-switch>
+              <button type="button" role="radio" aria-checked="true" data-theme-value="light">Light</button>
+              <button type="button" role="radio" aria-checked="false" data-theme-value="dark">Dark</button>
+              <button type="button" role="radio" aria-checked="false" data-theme-value="system">System</button>
+            </div>
+          </div>
+          <figure class="themes__stage">
+            <img class="themes__img is-on" data-theme-img="light" src="assets/shots/history-light-crop.png" width="1920" height="1200" alt="Gitvora's history view in light theme" loading="lazy" decoding="async" />
+            <img class="themes__img" data-theme-img="dark" src="assets/shots/history-dark-crop.png" width="1920" height="1200" alt="Gitvora's history view in dark theme" loading="lazy" decoding="async" />
+          </figure>
+        </div>
+      </section>
+
+      <!-- Index: keyboard -->
+      <section class="keys" aria-labelledby="keys-title">
+        <div class="wrap keys__grid">
+          <div>
+            <h2 id="keys-title" class="h2">Your hands can stay on the keyboard.</h2>
+            <p class="muted">Every shortcut can be changed in Settings.</p>
+          </div>
+          <table class="keytable">
+            <caption class="sr-only">Default keyboard shortcuts</caption>
+            <tbody>
+              <tr><th scope="row">Commit staged changes</th><td><kbd>Ctrl</kbd><kbd>Enter</kbd></td></tr>
+              <tr><th scope="row">Switch branch</th><td><kbd>Ctrl</kbd><kbd>B</kbd></td></tr>
+              <tr><th scope="row">New branch</th><td><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>N</kbd></td></tr>
+              <tr><th scope="row">Push</th><td><kbd>Ctrl</kbd><kbd>P</kbd></td></tr>
+              <tr><th scope="row">Pull</th><td><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>P</kbd></td></tr>
+              <tr><th scope="row">Switch repository</th><td><kbd>Ctrl</kbd><kbd>T</kbd></td></tr>
+              <tr><th scope="row">Show changes or history</th><td><kbd>Ctrl</kbd><kbd>1</kbd> <kbd>Ctrl</kbd><kbd>2</kbd></td></tr>
+              <tr><th scope="row">Open in your editor</th><td><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>A</kbd></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Trust: full-width band, 8/4 split -->
+      <section class="trust" aria-labelledby="trust-title">
+        <div class="wrap trust__grid">
+          <div>
+            <h2 id="trust-title" class="h2">Your credentials stay on your machine.</h2>
+            <ul class="trust__list">
+              <li>
+                <h3>Tokens live in your keyring</h3>
+                <p>GitHub sign-ins and saved passwords go to GNOME Keyring, KWallet or KeePassXC. Never a plain file, never the page you're looking at.</p>
+              </li>
+              <li>
+                <h3>The real Git underneath</h3>
+                <p>Gitvora runs the official git command line, so your hooks, signing keys, aliases and config behave exactly as they do in a terminal.</p>
+              </li>
+              <li>
+                <h3>It asks, then remembers if you want</h3>
+                <p>A server wants a password or your SSH key needs its passphrase? You get a clear prompt, and you decide whether to save it.</p>
+              </li>
+            </ul>
+          </div>
+          <aside class="trust__side">
+            <p>No analytics. No account required. Nothing leaves your computer except the Git traffic you start.</p>
+          </aside>
+        </div>
+      </section>
+
+      <!-- Download index -->
+      <section class="download" id="download" aria-labelledby="download-title">
+        <div class="wrap">
+          <div class="download__head">
+            <h2 id="download-title" class="h2">Download Gitvora</h2>
+            <div class="seg" role="radiogroup" aria-label="Processor" data-arch-switch>
+              <button type="button" role="radio" aria-checked="true" data-arch="x86_64">x86_64</button>
+              <button type="button" role="radio" aria-checked="false" data-arch="aarch64">aarch64 (ARM)</button>
+            </div>
+          </div>
+          <p class="muted download__version" data-version>Version 0.1.0.</p>
+          <ul class="pkgs">
+            <li class="pkg" data-pkg="deb">
+              <div class="pkg__name"><h3>Debian, Ubuntu, Mint, Pop!_OS, Zorin</h3><p>.deb package, installs Git and WebKitGTK for you</p></div>
+              <div class="cmd"><code data-cmd>sudo apt install ./gitvora_0.1.0_amd64.deb</code><button type="button" class="copy" data-copy aria-label="Copy install command">Copy</button></div>
+              <a class="btn btn--primary" data-asset href="https://github.com/ammarqaisar11a55/gitvora/releases">Download .deb</a>
+            </li>
+            <li class="pkg" data-pkg="rpm">
+              <div class="pkg__name"><h3>Fedora, RHEL, openSUSE</h3><p>.rpm package</p></div>
+              <div class="cmd"><code data-cmd>sudo dnf install ./gitvora-0.1.0-1.x86_64.rpm</code><button type="button" class="copy" data-copy aria-label="Copy install command">Copy</button></div>
+              <a class="btn btn--ghost" data-asset href="https://github.com/ammarqaisar11a55/gitvora/releases">Download .rpm</a>
+            </li>
+            <li class="pkg" data-pkg="appimage">
+              <div class="pkg__name"><h3>Any distribution</h3><p>AppImage, one file, no install</p></div>
+              <div class="cmd"><code data-cmd>chmod +x Gitvora-0.1.0-x86_64.AppImage</code><button type="button" class="copy" data-copy aria-label="Copy command">Copy</button></div>
+              <a class="btn btn--ghost" data-asset href="https://github.com/ammarqaisar11a55/gitvora/releases">Download AppImage</a>
+            </li>
+            <li class="pkg" data-pkg="tar">
+              <div class="pkg__name"><h3>Arch Linux and others</h3><p>Portable archive, uses your system Git and WebKitGTK</p></div>
+              <div class="cmd"><code data-cmd>tar -xzf gitvora-0.1.0-linux-x86_64.tar.gz</code><button type="button" class="copy" data-copy aria-label="Copy command">Copy</button></div>
+              <a class="btn btn--ghost" data-asset href="https://github.com/ammarqaisar11a55/gitvora/releases">Download .tar.gz</a>
+            </li>
+          </ul>
+          <p class="muted download__foot">
+            Every release lists SHA-256 checksums. A strictly confined Snap is on its way to the Snap Store.
+            <a href="https://github.com/ammarqaisar11a55/gitvora/blob/main/INSTALLATION.md">Installation guide</a>
+          </p>
+        </div>
+      </section>
+
+      <!-- Questions -->
+      <section class="faq" aria-labelledby="faq-title">
+        <div class="wrap faq__grid">
+          <h2 id="faq-title" class="h2">Questions</h2>
+          <div class="faq__list">
+            <details>
+              <summary>Is Gitvora made by GitHub?</summary>
+              <p>No. Gitvora is an independent open-source project. Its workflow will feel familiar if you have used GitHub Desktop, and it works with GitHub, GitLab, Bitbucket and self-hosted servers alike.</p>
+            </details>
+            <details>
+              <summary>Do I need a GitHub account?</summary>
+              <p>No. Any Git remote works over HTTPS or SSH. Signing in to GitHub adds repository browsing, publishing and pull requests.</p>
+            </details>
+            <details>
+              <summary>Will it change my Git configuration?</summary>
+              <p>Only when you ask it to. Gitvora reads your existing config, and writes your name, email or default branch only after you save them in Settings.</p>
+            </details>
+            <details>
+              <summary>What does it cost?</summary>
+              <p>Nothing. Gitvora is MIT licensed, and the source, issues and releases are on GitHub.</p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- Open source close: unequal pair -->
+      <section class="close" aria-labelledby="close-title">
+        <div class="wrap close__grid">
+          <div class="close__lead">
+            <h2 id="close-title" class="display display--sm">Built in the open.</h2>
+            <p>Read the code, file an issue, or send a pull request. Gitvora is written in Rust and TypeScript on Tauri.</p>
+            <a class="btn btn--primary btn--lg" href="https://github.com/ammarqaisar11a55/gitvora">Contribute on GitHub</a>
+          </div>
+          <div class="close__side">
+            <h3>Found a bug?</h3>
+            <p>Settings, then Advanced, copies everything a bug report needs.</p>
+            <a href="https://github.com/ammarqaisar11a55/gitvora/issues/new">Report an issue</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="wrap foot__grid">
+        <a class="brand" href="#top"><img src="assets/gitvora.svg" alt="" width="22" height="22" /><span>Gitvora</span></a>
+        <nav aria-label="Footer">
+          <a href="https://github.com/ammarqaisar11a55/gitvora/releases">Releases</a>
+          <a href="https://github.com/ammarqaisar11a55/gitvora/blob/main/CHANGELOG.md">Changelog</a>
+          <a href="https://github.com/ammarqaisar11a55/gitvora/blob/main/LICENSE">MIT license</a>
+          <a href="https://github.com/ammarqaisar11a55/gitvora/blob/main/THIRD_PARTY_NOTICES.md">Third-party notices</a>
+        </nav>
+        <p class="foot__legal">Gitvora is not affiliated with or endorsed by GitHub, Inc. GitHub is a trademark of GitHub, Inc. Linux is a registered trademark of Linus Torvalds.</p>
+      </div>
+    </footer>
+  </body>
+</html>
