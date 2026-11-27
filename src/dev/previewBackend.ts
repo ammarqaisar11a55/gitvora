@@ -68,6 +68,50 @@ const diff = {
   ],
 };
 
+// A second, different diff for commits in the History view.
+const commitDiff = {
+  oldPath: "src/git/remote.rs",
+  newPath: "src/git/remote.rs",
+  status: "modified",
+  binary: false,
+  oldMode: null,
+  newMode: null,
+  similarity: null,
+  additions: 6,
+  deletions: 3,
+  tooLarge: false,
+  hunks: [
+    {
+      header: "@@ -142,12 +142,15 @@ pub async fn push(",
+      oldStart: 142,
+      oldCount: 12,
+      newStart: 142,
+      newCount: 15,
+      section: "pub async fn push(",
+      lines: [
+        { kind: "context", content: "    validate::remote_name(remote)?;", oldLine: 142, newLine: 142 },
+        { kind: "context", content: "    validate::ref_name(branch)?;", oldLine: 143, newLine: 143 },
+        { kind: "delete", content: '    let mut args = vec!["push"];', oldLine: 144, newLine: null },
+        { kind: "add", content: '    let mut args = vec!["push", "--progress"];', oldLine: null, newLine: 144 },
+        { kind: "context", content: "    if set_upstream {", oldLine: 145, newLine: 145 },
+        { kind: "context", content: '        args.push("--set-upstream");', oldLine: 146, newLine: 146 },
+        { kind: "context", content: "    }", oldLine: 147, newLine: 147 },
+        { kind: "delete", content: "    if force {", oldLine: 148, newLine: null },
+        { kind: "delete", content: '        args.push("--force");', oldLine: 149, newLine: null },
+        { kind: "add", content: "    // Never overwrite commits we haven't fetched.", oldLine: null, newLine: 148 },
+        { kind: "add", content: "    if force == ForceMode::WithLease {", oldLine: null, newLine: 149 },
+        { kind: "add", content: '        args.push("--force-with-lease");', oldLine: null, newLine: 150 },
+        { kind: "context", content: "    }", oldLine: 150, newLine: 151 },
+        { kind: "context", content: "    args.push(remote);", oldLine: 151, newLine: 152 },
+        { kind: "add", content: '    let refspec = format!("refs/heads/{branch}:refs/heads/{branch}");', oldLine: null, newLine: 153 },
+        { kind: "add", content: "    args.push(&refspec);", oldLine: null, newLine: 154 },
+        { kind: "context", content: "    git.run_with(repo, &args, opts).await?;", oldLine: 152, newLine: 155 },
+        { kind: "context", content: "    Ok(())", oldLine: 153, newLine: 156 },
+      ],
+    },
+  ],
+};
+
 const branches = [
   { name: "main", refName: "refs/heads/main", isRemote: false, isCurrent: true, remote: null, upstream: "origin/main", upstreamGone: false, ahead: 2, behind: 0, sha: "a", lastCommitDate: now - 600, lastCommitSummary: "x", lastCommitAuthor: "Ada" },
   { name: "feature/split-diff", refName: "refs/heads/feature/split-diff", isRemote: false, isCurrent: false, remote: null, upstream: null, upstreamGone: false, ahead: 0, behind: 0, sha: "b", lastCommitDate: now - 86400, lastCommitSummary: "x", lastCommitAuthor: "Ada" },
@@ -154,15 +198,16 @@ export function installPreviewBackend() {
         return (a.skip as number) > 0 ? [] : commits;
       case "git_identity":
         return { name: "Ada Lovelace", email: "ada@example.com" };
-      case "git_working_diff":
       case "git_commit_diff":
+        return { ...commitDiff, oldPath: a.path, newPath: a.path };
+      case "git_working_diff":
       case "git_stash_diff":
         return { ...diff, oldPath: a.path, newPath: a.path };
       case "git_commit_files":
       case "git_stash_files":
         return [
-          { path: "src/app/main.ts", oldPath: null, status: "M", additions: 4, deletions: 2, binary: false },
-          { path: "src/app/router.ts", oldPath: null, status: "A", additions: 40, deletions: 0, binary: false },
+          { path: "src/git/remote.rs", oldPath: null, status: "M", additions: 6, deletions: 3, binary: false },
+          { path: "src/git/runner.rs", oldPath: null, status: "M", additions: 12, deletions: 4, binary: false },
           { path: "assets/logo.png", oldPath: null, status: "M", additions: null, deletions: null, binary: true },
         ];
       case "git_ahead_behind":
