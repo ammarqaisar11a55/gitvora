@@ -78,6 +78,23 @@ snap/                    Snapcraft packaging
 .github/workflows/       CI, snap and release pipelines
 ```
 
+## Releasing
+
+Release packages are built on GitHub Actions (`.github/workflows/release.yml`),
+never locally:
+
+1. Update the version in `package.json` and add a section to `CHANGELOG.md`.
+2. Commit, then tag and push: `git tag v0.2.0 && git push origin v0.2.0`.
+3. The workflow builds `.deb`, `.rpm`, AppImage and `.tar.gz` for amd64 and
+   arm64, installs them on Ubuntu 22.04 and 24.04, Debian 12 and Fedora 42,
+   and creates a **draft** GitHub release with checksums and the changelog
+   section.
+4. Review the draft and publish it.
+
+Every push to `main` runs the same build and install checks and keeps the
+packages as workflow artifacts. The snap workflow (`snap.yml`) runs only when
+started manually.
+
 ## Commit conventions
 
 Use short, imperative [Conventional Commit](https://www.conventionalcommits.org)

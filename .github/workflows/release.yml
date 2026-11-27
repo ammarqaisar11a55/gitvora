@@ -1,21 +1,60 @@
 name: Release packages
 
-# Builds .deb, .rpm and AppImage bundles for tagged releases and attaches them
-# to a draft GitHub release. The Snap is published by snap.yml.
+# Builds Linux packages for every supported architecture:
+#   .deb      Debian, Ubuntu, Linux Mint, Pop!_OS, Zorin OS, elementary …
+#   .rpm      Fedora, RHEL / Alma / Rocky, openSUSE …
+#   AppImage  any distribution (portable, single file)
+#   .tar.gz   portable binary for other distributions (Arch, Gentoo, …)
+#
+# Every push to main builds and verifies the packages (downloadable as
+# workflow artifacts). Pushing a version tag (vX.Y.Z) also creates a *draft*
+# GitHub release with the packages and checksums; a maintainer reviews and
+# publishes it. Packages are built on Ubuntu 22.04 so they run on
+# distributions with glibc 2.35 or newer.
 
 on:
   push:
+    branches: [main]
     tags: ["v*"]
+  pull_request:
+    paths:
+      - ".github/workflows/release.yml"
+      - "src-tauri/tauri.conf.json"
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  bundles:
-    runs-on: ubuntu-22.04
+  build:
+    name: Build (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            rpm-arch: x86_64
+            runner: ubuntu-22.04
+          - arch: arm64
+            rpm-arch: aarch64
+            runner: ubuntu-22.04-arm
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
+
+      - name: Check the tag matches package.json
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "v$version" != "${GITHUB_REF_NAME}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match package.json version $version"
+            exit 1
+          fi
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -24,18 +63,129 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
-      - name: Install system dependencies
+          key: release-${{ matrix.arch }}
+
+      - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libdbus-1-dev libayatana-appindicator3-dev patchelf rpm file
+          sudo apt-get install -y build-essential pkg-config file patchelf rpm xdg-utils \
+            libwebkit2gtk-4.1-dev librsvg2-dev libdbus-1-dev libayatana-appindicator3-dev libssl-dev
+
       - run: npm ci --no-audit --no-fund
-      - run: npx tauri build --bundles deb,rpm,appimage
+
+      - name: Build packages
+        run: npx tauri build --bundles deb,rpm,appimage
         env:
+          # Public OAuth client id for browser sign-in (optional repository variable).
           GITVORA_GITHUB_CLIENT_ID: ${{ vars.GITVORA_GITHUB_CLIENT_ID }}
+          # linuxdeploy needs this inside containers / without FUSE.
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+          NO_STRIP: "true"
+
+      - name: Collect packages
+        id: collect
+        run: |
+          set -eu
+          version=$(node -p "require('./package.json').version")
+          bundle=src-tauri/target/release/bundle
+          mkdir -p out
+          cp "$bundle"/deb/*.deb "out/gitvora_${version}_${{ matrix.arch }}.deb"
+          cp "$bundle"/rpm/*.rpm "out/gitvora-${version}-1.${{ matrix.rpm-arch }}.rpm"
+          cp "$bundle"/appimage/*.AppImage "out/Gitvora-${version}-${{ matrix.rpm-arch }}.AppImage"
+          # Portable tarball: binary, desktop entry, icons, license.
+          stage="gitvora-${version}-linux-${{ matrix.rpm-arch }}"
+          mkdir -p "$stage/share/applications" "$stage/share/icons/hicolor/128x128/apps" "$stage/share/icons/hicolor/512x512/apps"
+          install -m755 src-tauri/target/release/gitvora "$stage/gitvora"
+          sed 's|^Icon=.*|Icon=gitvora|' snap/gui/gitvora.desktop > "$stage/share/applications/gitvora.desktop"
+          cp src-tauri/icons/128x128.png "$stage/share/icons/hicolor/128x128/apps/gitvora.png"
+          cp src-tauri/icons/icon.png "$stage/share/icons/hicolor/512x512/apps/gitvora.png"
+          cp LICENSE README.md "$stage/"
+          tar -czf "out/${stage}.tar.gz" "$stage"
+          ls -l out
+
+      - name: Inspect packages
+        run: |
+          dpkg-deb --info out/*.deb
+          rpm -qpi out/*.rpm
+          rpm -qpR out/*.rpm
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages-${{ matrix.arch }}
+          path: out/*
+          if-no-files-found: error
+
+  verify:
+    name: Install on ${{ matrix.name }}
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Ubuntu 22.04
+            image: ubuntu:22.04
+            kind: deb
+          - name: Ubuntu 24.04
+            image: ubuntu:24.04
+            kind: deb
+          - name: Debian 12
+            image: debian:12
+            kind: deb
+          - name: Fedora 42
+            image: fedora:42
+            kind: rpm
+    runs-on: ubuntu-24.04
+    container: ${{ matrix.image }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages-amd64
+      - name: Install the package with the distribution's package manager
+        run: |
+          set -eux
+          if [ "${{ matrix.kind }}" = deb ]; then
+            apt-get update
+            DEBIAN_FRONTEND=noninteractive apt-get install -y ./gitvora_*_amd64.deb
+          else
+            dnf install -y ./gitvora-*.x86_64.rpm
+          fi
+      - name: Check the binary and its libraries
+        run: |
+          set -eux
+          test -x /usr/bin/gitvora
+          ! ldd /usr/bin/gitvora | grep "not found"
+          git --version
+          ls /usr/share/applications | grep -i gitvora
+
+  release:
+    name: Draft GitHub release
+    needs: [build, verify]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: packages-*
+          merge-multiple: true
+          path: out
+      - name: Checksums
+        working-directory: out
+        run: sha256sum * > SHA256SUMS && cat SHA256SUMS
+      - name: Release notes from CHANGELOG.md
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v v="$version" '
+            $0 ~ "^## \\[" v "\\]" {found=1; next}
+            found && /^## \[/ {exit}
+            found {print}
+          ' CHANGELOG.md > notes.md
+          [ -s notes.md ] || echo "See CHANGELOG.md for details." > notes.md
+          cat notes.md
       - uses: softprops/action-gh-release@v2
         with:
           draft: true
-          files: |
-            src-tauri/target/release/bundle/deb/*.deb
-            src-tauri/target/release/bundle/rpm/*.rpm
-            src-tauri/target/release/bundle/appimage/*.AppImage
+          body_path: notes.md
+          files: out/*

@@ -126,10 +126,10 @@ review tools flag. Classic confinement is **not** used.
 
 - Version comes from `package.json` (`adopt-info` in `snapcraft.yaml`).
   Follow SemVer: bump `package.json`, add a `CHANGELOG.md` entry, tag `vX.Y.Z`.
-- Pushes to `main` → **edge**.
-- Tags `v*` → **candidate**.
-- Promotion to **beta** / **stable** → run the *Snap* workflow manually with
-  `release-to`, or `snapcraft release gitvora <revision> stable`.
+- The *Snap* workflow is currently **manual only** (Actions › Snap › Run
+  workflow). Leave `release-to` empty to just build, or choose a channel
+  (edge, beta, candidate, stable) to upload. Distribution packages are built
+  by `release.yml` instead.
 
 ## Publishing (owner steps)
 

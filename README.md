@@ -62,13 +62,19 @@ any other Git server work too.
 
 ## Installation
 
-```bash
-sudo snap install gitvora
-```
+Download a package for your distribution from the
+[GitHub releases](https://github.com/ammarqaisar11a55/gitvora/releases) page:
 
-This is a strictly confined snap. See [INSTALLATION.md](INSTALLATION.md) for
-optional interfaces, deb, rpm and AppImage packages. The snap becomes
-available once it is published to the Snap Store.
+| Distribution | Package | Install |
+|---|---|---|
+| Ubuntu, Debian, Linux Mint, Pop!_OS, Zorin OS | `.deb` | `sudo apt install ./gitvora_<version>_amd64.deb` |
+| Fedora, RHEL / Alma / Rocky, openSUSE | `.rpm` | `sudo dnf install ./gitvora-<version>-1.x86_64.rpm` |
+| Any distribution | `.AppImage` | `chmod +x Gitvora-*.AppImage && ./Gitvora-*.AppImage` |
+| Arch and others | `.tar.gz` | extract and run `./gitvora` |
+
+Packages are built for x86_64 (amd64) and aarch64 (arm64). See
+[INSTALLATION.md](INSTALLATION.md) for details. A strictly confined snap is
+prepared but not published yet.
 
 ## Supported distributions
 

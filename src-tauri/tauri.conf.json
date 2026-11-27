@@ -42,7 +42,11 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["deb", "rpm", "appimage"],
+    "targets": [
+      "deb",
+      "rpm",
+      "appimage"
+    ],
     "category": "DeveloperTool",
     "shortDescription": "A fast, friendly Git client for Linux",
     "longDescription": "Gitvora is an open-source desktop Git client for Linux. Stage changes, write commits, manage branches, browse history and work with GitHub, GitLab, Bitbucket or any Git remote without leaving a familiar, keyboard-friendly interface.",
@@ -56,8 +60,23 @@
       "icons/icon.png"
     ],
     "linux": {
-      "deb": { "depends": ["git"] },
-      "rpm": { "depends": ["git"] }
-    }
+      "deb": {
+        "depends": [
+          "git"
+        ],
+        "section": "vcs",
+        "priority": "optional"
+      },
+      "rpm": {
+        "depends": [
+          "git"
+        ],
+        "release": "1"
+      },
+      "appimage": {
+        "bundleMediaFramework": false
+      }
+    },
+    "homepage": "https://github.com/ammarqaisar11a55/gitvora"
   }
 }

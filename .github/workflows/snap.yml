@@ -1,22 +1,16 @@
 name: Snap
 
-# Builds the snap for every supported architecture. Pushes to main upload to
-# the `edge` channel; version tags (v*) upload to `candidate`. Promotion to
-# `stable` is a manual workflow run so a maintainer always decides.
+# Builds the snap for every supported architecture and, when a channel is
+# chosen, uploads it to the Snap Store.
 #
 # Required repository secret (never commit it):
 #   SNAPCRAFT_STORE_CREDENTIALS  output of
 #     snapcraft export-login --snaps=gitvora \
 #       --acls package_access,package_push,package_update,package_release -
 
+# Paused: snap builds run only when started manually (Actions › Snap › Run
+# workflow). Distribution packages are built by release.yml.
 on:
-  push:
-    branches: [main]
-    tags: ["v*"]
-  pull_request:
-    paths:
-      - "snap/**"
-      - ".github/workflows/snap.yml"
   workflow_dispatch:
     inputs:
       release-to:
@@ -66,7 +60,7 @@ jobs:
   publish:
     name: Publish to Snap Store
     needs: build
-    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || inputs.release-to != '')
+    if: inputs.release-to != ''
     runs-on: ubuntu-24.04
     environment: snap-store
     strategy:
@@ -79,9 +73,7 @@ jobs:
       - name: Choose channel
         id: channel
         run: |
-          if [ -n "${{ inputs.release-to }}" ]; then echo "channel=${{ inputs.release-to }}" >> "$GITHUB_OUTPUT";
-          elif [[ "${GITHUB_REF}" == refs/tags/v* ]]; then echo "channel=candidate" >> "$GITHUB_OUTPUT";
-          else echo "channel=edge" >> "$GITHUB_OUTPUT"; fi
+          echo "channel=${{ inputs.release-to }}" >> "$GITHUB_OUTPUT"
       - name: Find snap file
         id: file
         run: echo "snap=$(ls *.snap | head -n1)" >> "$GITHUB_OUTPUT"

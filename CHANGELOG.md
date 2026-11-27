@@ -20,6 +20,10 @@ All notable changes to Gitvora are documented here. The format follows
   in the snap).
 
 ### Changed
+- Release workflow builds `.deb`, `.rpm`, AppImage and portable `.tar.gz`
+  packages for amd64 and arm64, test-installs them on Ubuntu, Debian and
+  Fedora, and drafts GitHub releases from version tags. Snap builds are now
+  manual only.
 - Network operations use the trampoline instead of passing tokens through
   environment variables.
 

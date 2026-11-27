@@ -1,8 +1,53 @@
 # Installing Gitvora
 
-## Snap Store (recommended)
+Packages are published on the
+[GitHub releases](https://github.com/ammarqaisar11a55/gitvora/releases) page for
+x86_64 (amd64) and aarch64 (arm64). Each release includes a `SHA256SUMS` file:
 
-Once published, install the strictly confined snap:
+```bash
+sha256sum --check --ignore-missing SHA256SUMS
+```
+
+## Debian / Ubuntu / Linux Mint / Pop!_OS / Zorin OS (.deb)
+
+```bash
+sudo apt install ./gitvora_0.1.0_amd64.deb
+```
+
+apt installs the dependencies (`git`, WebKitGTK 4.1). Requires Ubuntu 22.04,
+Debian 12 or newer.
+
+## Fedora / RHEL / openSUSE (.rpm)
+
+```bash
+sudo dnf install ./gitvora-0.1.0-1.x86_64.rpm       # Fedora, RHEL, Alma, Rocky
+sudo zypper install ./gitvora-0.1.0-1.x86_64.rpm    # openSUSE
+```
+
+## AppImage (any distribution)
+
+```bash
+chmod +x Gitvora-0.1.0-x86_64.AppImage
+./Gitvora-0.1.0-x86_64.AppImage
+```
+
+The AppImage uses the system `git`.
+
+## Portable archive (Arch Linux and others)
+
+```bash
+tar -xzf gitvora-0.1.0-linux-x86_64.tar.gz
+cd gitvora-0.1.0-linux-x86_64
+./gitvora
+```
+
+It needs `git` and WebKitGTK 4.1 from your distribution, for example
+`sudo pacman -S git webkit2gtk-4.1` on Arch. To add it to your application
+menu, copy `share/` into `~/.local/share/` and `gitvora` into `~/.local/bin/`.
+
+## Snap Store (coming later)
+
+The snap is prepared but not published yet. Once it is, install it with:
 
 ```bash
 sudo snap install gitvora
@@ -43,31 +88,6 @@ sudo snap install --dangerous ./gitvora_0.1.0_amd64.snap
 Locally installed snaps have no store assertions, so connect the interfaces
 above manually.
 
-## Debian / Ubuntu package
-
-Download the `.deb` from the GitHub releases page and run:
-
-```bash
-sudo apt install ./Gitvora_0.1.0_amd64.deb
-```
-
-It depends on `git` and the WebKitGTK 4.1 runtime (`libwebkit2gtk-4.1-0`).
-
-## Fedora / RPM
-
-```bash
-sudo dnf install ./Gitvora-0.1.0-1.x86_64.rpm
-```
-
-## AppImage
-
-```bash
-chmod +x Gitvora_0.1.0_amd64.AppImage
-./Gitvora_0.1.0_amd64.AppImage
-```
-
-The AppImage uses the system `git`.
-
 ## Requirements
 
 - Linux with X11 or Wayland (GNOME, KDE Plasma, Cinnamon, Xfce, …).
@@ -78,8 +98,9 @@ The AppImage uses the system `git`.
 ## Uninstalling
 
 ```bash
-sudo snap remove gitvora      # snap
 sudo apt remove gitvora       # deb
+sudo dnf remove gitvora       # rpm
+sudo snap remove gitvora      # snap
 ```
 
 Settings live in `~/.config/io.github.ammarqaisar11a55.gitvora`
