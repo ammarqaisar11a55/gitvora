@@ -70,7 +70,7 @@ src-tauri/
   src/git/               git CLI engine
   src/github/            GitHub API + OAuth
   src/providers/         hosting provider detection
-  src/security/          keyring + askpass
+  src/security/          keyring + credential trampoline
   src/settings/          persisted state
   src/filesystem/        desktop integration
   tests/                 integration tests

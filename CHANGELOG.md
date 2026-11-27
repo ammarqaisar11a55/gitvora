@@ -6,6 +6,26 @@ All notable changes to Gitvora are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Line and hunk staging, unstaging and discarding: select lines by clicking or
+  dragging over the diff gutter, or click a hunk header.
+- History editing: reorder, reword, squash, fixup and drop commits, plus rebase
+  onto another branch.
+- Credential trampoline: Gitvora is Git's askpass and credential helper and
+  prompts for usernames, passwords, tokens, SSH passphrases and unknown SSH
+  host keys. Credentials can be saved in the keyring and managed in Settings.
+- "Commit without hooks" when a commit hook fails, showing the hook output.
+- Desktop portal integration: discarded files go to the real trash and the
+  system "Open with" chooser can be used as the external editor (the default
+  in the snap).
+
+### Changed
+- Network operations use the trampoline instead of passing tokens through
+  environment variables.
+
+### Fixed
+- The snap no longer warns about an unreadable `/etc/gitconfig`.
+
 ## [0.1.0] - 2026-11-27
 
 ### Added

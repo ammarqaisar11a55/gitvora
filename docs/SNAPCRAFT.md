@@ -100,19 +100,27 @@ user's existing Git and SSH configuration.
 - **Hidden folders** — the `home` interface does not allow dot-folders.
   Repositories inside hidden folders (for example `~/.config/...`) cannot be
   opened in the snap.
-- **Credential helpers** — helpers installed on the host (for example
-  `git-credential-libsecret` or `gh auth git-credential`) are not available
-  inside the snap. Sign in to GitHub in Gitvora, or use SSH.
-- **External editors and merge tools** — host applications can't be executed
-  from a strict snap. "System default application" (portal) works; the
-  editor picker only lists programs available inside the snap.
+- **Credentials**: credential helpers installed on the host are not
+  available inside the snap, so Gitvora acts as Git's credential helper and
+  askpass program (the same "trampoline" design as GitHub Desktop). Usernames,
+  passwords, tokens and SSH key passphrases are asked for in a dialog and can be
+  saved in the Secret Service through `password-manager-service`. Unknown SSH
+  host keys are shown for confirmation.
+- **External editors and merge tools**: host programs can't be executed
+  directly from a strict snap. The default editor setting inside the snap,
+  "Ask with the system app chooser", uses the desktop portal (`OpenURI`) so you
+  can open files in any installed editor. Merge tools still run inside the
+  sandbox.
+- **Discarded files** go to your real desktop trash through the Trash portal.
 - **Git hooks** run inside the sandbox with the bundled tools. Hooks that call
-  host-only programs (node, python, linters installed on the host) will fail.
-  Those projects should use the deb / AppImage build.
-- **Discarded files** are moved to a trash folder inside the snap's data
-  directory (`~/snap/gitvora/current/.local/share/Trash`).
+  host-only programs (node, python, linters installed on the host) fail. Gitvora
+  shows the hook output and lets you commit without hooks (`--no-verify`) after
+  confirmation. Projects that depend on such hooks should use the deb or
+  AppImage build. This is the one limitation strict confinement cannot work
+  around.
 
-These are inherent to strict confinement. Classic confinement is **not** used.
+The `personal-files` plug needs a manual Snap Store review, which the store
+review tools flag. Classic confinement is **not** used.
 
 ## Versioning and channels
 

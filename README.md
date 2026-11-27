@@ -28,7 +28,8 @@ any other Git server work too.
 ## Features
 
 - **Changes**: modified, added, deleted, renamed, untracked and conflicted
-  files; stage or unstage per file or all at once; discard (to the trash) with
+  files; stage or unstage per file, per hunk or per line (click or drag over the
+  line numbers); discard files or selected lines (files go to the trash) with
   confirmation; ignore files; resolve conflicts with ours, theirs, a merge tool
   or by marking them resolved.
 - **Diffs**: unified and side-by-side, line numbers, syntax highlighting,
@@ -43,8 +44,14 @@ any other Git server work too.
   branches, force push with lease after confirmation, progress and cancel.
 - **History**: fast paginated history, search, unpushed markers, tags, revert,
   cherry-pick, reset (soft or mixed), check out commits.
+- **Edit history**: reorder, reword, squash, fixup and drop commits, and rebase
+  the current branch onto another branch, with conflict handling.
 - **More Git**: stashes, tags, worktrees, remotes, submodules, Git LFS
   awareness, `.gitignore` editor, per-repository identity.
+- **Credentials**: Gitvora is Git's credential helper and askpass program. It
+  asks for usernames, passwords, tokens, SSH key passphrases and new SSH host
+  keys in a dialog and can save them in your system keyring. You don't need a
+  credential helper installed on the system.
 - **GitHub and GitHub Enterprise**: sign in through your browser (device flow)
   or with a token, use multiple accounts, browse and clone your repositories,
   publish public or private repositories, list and create pull requests with
@@ -98,13 +105,12 @@ Prerequisites, tests and the browser preview harness are covered in
   time or in Settings. Personal access tokens always work.
 - Pull and merge requests for GitLab and Bitbucket open in the browser. There
   is no API integration for them yet.
-- Staging works per file. Staging individual lines or hunks is not supported
-  yet.
-- Rebasing is supported for pull and for continuing or aborting a rebase.
-  Interactive rebase is not supported.
-- In the snap, host-installed credential helpers, editors and hook tools are
-  unavailable because of strict confinement. See
-  [docs/SNAPCRAFT.md](docs/SNAPCRAFT.md).
+- History editing covers linear history. It refuses ranges that contain merge
+  commits.
+- In the snap, Git hooks run inside the sandbox, so hooks that need tools
+  installed on the host (node, python, linters) fail. Gitvora shows the hook
+  output and offers to commit without hooks. If you rely on such hooks, use the
+  deb, rpm or AppImage build. See [docs/SNAPCRAFT.md](docs/SNAPCRAFT.md).
 
 ## Contributing
 
