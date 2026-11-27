@@ -1,10 +1,20 @@
 <p align="center">
-  <img src="public/gitvora.svg" width="96" height="96" alt="Gitvora logo">
+  <img src="docs/brand/gitvora-logo.svg" width="112" height="112" alt="Gitvora logo">
 </p>
 
 <h1 align="center">Gitvora</h1>
 
-<p align="center">A fast, friendly Git client for Linux.</p>
+<p align="center"><strong>Git, without the guesswork.</strong><br>A free, open-source desktop Git client for Linux.</p>
+
+<p align="center">
+  <a href="https://github.com/ammarqaisar11a55/gitvora/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/ammarqaisar11a55/gitvora?color=5641d6"></a>
+  <a href="https://github.com/ammarqaisar11a55/gitvora/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/ammarqaisar11a55/gitvora/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-1a1d26"></a>
+</p>
+
+<p align="center">
+  <img src="docs/brand/social-preview.png" width="860" alt="Gitvora: Git, without the guesswork. The app showing a diff with two lines staged.">
+</p>
 
 Gitvora is an open-source desktop Git client for Ubuntu and other Linux
 distributions. It follows the familiar GitHub Desktop workflow: review your
