@@ -5,6 +5,8 @@ import { changedRanges, type Range } from "@/utils/wordDiff";
 export interface UnifiedRow {
   type: "hunk" | "line";
   hunkIndex: number;
+  /** Index of the line within its hunk (for line selection). */
+  lineIndex?: number;
   header?: string;
   line?: DiffLine;
   /** Intra-line changed range for paired modifications. */
@@ -13,6 +15,7 @@ export interface UnifiedRow {
 
 export interface SplitSide {
   line: DiffLine;
+  lineIndex: number;
   range?: Range | null;
 }
 
@@ -65,7 +68,7 @@ export function buildUnifiedRows(diff: FileDiff): UnifiedRow[] {
         ranges.set(run.adds[k], r?.b ?? null);
       }
     }
-    for (const line of h.lines) rows.push({ type: "line", hunkIndex: hi, line, range: ranges.get(line) });
+    h.lines.forEach((line, li) => rows.push({ type: "line", hunkIndex: hi, lineIndex: li, line, range: ranges.get(line) }));
   });
   return rows;
 }
@@ -76,10 +79,11 @@ export function buildSplitRows(diff: FileDiff): SplitRow[] {
     rows.push({ type: "hunk", hunkIndex: hi, header: h.header });
     let i = 0;
     const lines = h.lines;
+    const idx = new Map<DiffLine, number>(lines.map((l, n) => [l, n]));
     while (i < lines.length) {
       const l = lines[i];
       if (l.kind === "context") {
-        rows.push({ type: "line", hunkIndex: hi, left: { line: l }, right: { line: l } });
+        rows.push({ type: "line", hunkIndex: hi, left: { line: l, lineIndex: i }, right: { line: l, lineIndex: i } });
         i++;
       } else if (l.kind === "noNewline") {
         const last = rows[rows.length - 1];
@@ -111,8 +115,8 @@ export function buildSplitRows(diff: FileDiff): SplitRow[] {
           rows.push({
             type: "line",
             hunkIndex: hi,
-            left: d ? { line: d, range: r?.a ?? null } : undefined,
-            right: a ? { line: a, range: r?.b ?? null } : undefined,
+            left: d ? { line: d, lineIndex: idx.get(d)!, range: r?.a ?? null } : undefined,
+            right: a ? { line: a, lineIndex: idx.get(a)!, range: r?.b ?? null } : undefined,
             noNewlineLeft: delNoNl && k === dels.length - 1,
             noNewlineRight: addNoNl && k === adds.length - 1,
           });
@@ -121,4 +125,12 @@ export function buildSplitRows(diff: FileDiff): SplitRow[] {
     }
   });
   return rows;
+}
+
+/** Selection key for a line: "hunk:line". */
+export const lineKey = (hunk: number, line: number) => `${hunk}:${line}`;
+
+/** Keys of all selectable (added / deleted) lines in a hunk. */
+export function hunkLineKeys(diff: { hunks: { lines: DiffLine[] }[] }, hunk: number): string[] {
+  return diff.hunks[hunk].lines.flatMap((l, li) => (l.kind === "add" || l.kind === "delete" ? [lineKey(hunk, li)] : []));
 }

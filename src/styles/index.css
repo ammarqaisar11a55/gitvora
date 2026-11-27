@@ -636,6 +636,17 @@ textarea,
   .diff-empty {
     background: var(--c-diff-empty);
   }
+  .diff-gutter-selectable {
+    cursor: pointer;
+  }
+  .diff-gutter-selectable:hover {
+    background: var(--c-accent-border) !important;
+  }
+  .diff-line-selected .diff-gutter {
+    background: var(--c-selected-active) !important;
+    border-right-color: var(--c-selected-active) !important;
+    color: #fff;
+  }
   .diff-inner-add {
     background: var(--c-diff-add-inner);
     border-radius: 2px;

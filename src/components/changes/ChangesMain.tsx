@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowUp, CodeXml, ExternalLink, FolderOpen, GitMerge, Files, Archive } from "lucide-react";
 import clsx from "clsx";
 import { useRepo } from "@/store/repo";
@@ -10,7 +10,8 @@ import { DiffPane, type ImageSources } from "@/components/diff/DiffPane";
 import { FileStatusIcon, statusLabel } from "@/components/common/FileStatusIcon";
 import { EmptyState } from "@/components/common/EmptyState";
 import { StashView } from "./StashView";
-import type { FileChange } from "@/types";
+import type { FileChange, LineAction } from "@/types";
+import { confirmAction } from "@/components/common/ConfirmDialog";
 import { resolveShortcut, displayAccelerator } from "@/utils/shortcuts";
 
 export function ChangesMain() {
@@ -68,6 +69,77 @@ function FileChangeDiff({ file }: { file: FileChange }) {
     };
   }, [repo, file.path, file.oldPath, file.kind, side]);
 
+  // Line selection for partial staging (cleared whenever the diff reloads).
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  useEffect(() => setSelected(new Set()), [data]);
+  const busy = useRepo((s) => s.busy);
+  const canSelect = !!data && !data.binary && !data.tooLarge && side !== "conflicted" && data.hunks.length > 0;
+  const selection = canSelect
+    ? {
+        selected,
+        onChange: (keys: string[], select: boolean) =>
+          setSelected((prev) => {
+            const next = new Set(prev);
+            keys.forEach((k) => (select ? next.add(k) : next.delete(k)));
+            return next;
+          }),
+      }
+    : undefined;
+
+  const applyLines = async (action: LineAction) => {
+    if (!data || selected.size === 0) return;
+    const lines = [...selected].map((k) => k.split(":").map(Number) as [number, number]);
+    if (action === "discard") {
+      const { ok } = await confirmAction({
+        title: "Discard selected lines",
+        message: `Discard ${selected.size} selected line${selected.size === 1 ? "" : "s"} in “${file.path}”? This cannot be undone.`,
+        confirmLabel: "Discard lines",
+        danger: true,
+      });
+      if (!ok) return;
+    }
+    await actions.run(
+      action === "stage" ? "Stage lines" : action === "unstage" ? "Unstage lines" : "Discard lines",
+      (r) =>
+        git.applyLines(r, {
+          path: file.path,
+          oldPath: file.oldPath,
+          kind: file.kind,
+          action,
+          hunkHeaders: data.hunks.map((h) => h.header),
+          lines,
+          ignoreWhitespace: ignoreWs,
+        }),
+    );
+  };
+
+  const n = selected.size;
+  const selectionBar =
+    n > 0 ? (
+      <>
+        <span className="font-semibold">
+          {n} line{n === 1 ? "" : "s"} selected
+        </span>
+        {side === "staged" ? (
+          <button type="button" className="btn btn-primary h-[24px]" disabled={!!busy} onClick={() => void applyLines("unstage")}>
+            Unstage lines
+          </button>
+        ) : (
+          <button type="button" className="btn btn-primary h-[24px]" disabled={!!busy} onClick={() => void applyLines("stage")}>
+            Stage lines
+          </button>
+        )}
+        {side === "unstaged" && (
+          <button type="button" className="btn h-[24px]" disabled={!!busy} onClick={() => void applyLines("discard")}>
+            Discard lines…
+          </button>
+        )}
+        <button type="button" className="btn h-[24px]" onClick={() => setSelected(new Set())}>
+          Clear
+        </button>
+      </>
+    ) : null;
+
   const conflicted = file.kind === "conflicted";
   return (
     <div className="flex h-full flex-col">
@@ -80,6 +152,8 @@ function FileChangeDiff({ file }: { file: FileChange }) {
           error={error}
           onForce={() => setForce(true)}
           images={images}
+          selection={selection}
+          selectionBar={selectionBar}
           header={
             <span className="flex items-center gap-2">
               <FileStatusIcon kind={file.kind} />
@@ -105,6 +179,7 @@ function FileChangeDiff({ file }: { file: FileChange }) {
               {!(file.staged && file.unstaged) && file.kind !== "conflicted" && (
                 <span className="text-[11px] text-fg-muted">{file.staged ? "Staged" : "Not staged"}</span>
               )}
+              {canSelect && n === 0 && <span className="hidden text-[11px] text-fg-subtle lg:inline">· click line numbers to select lines</span>}
             </span>
           }
         />

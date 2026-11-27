@@ -6,7 +6,7 @@ import type { AppError } from "@/services/ipc";
 import { useApp } from "@/store/app";
 import { LoadingPane } from "@/components/common/Spinner";
 import { EmptyState } from "@/components/common/EmptyState";
-import { DiffViewer, TooLargeDiff, type DiffViewerHandle } from "./DiffViewer";
+import { DiffViewer, TooLargeDiff, type DiffViewerHandle, type LineSelection } from "./DiffViewer";
 import { ImageDiff } from "./ImageDiff";
 import { blobImageMime } from "./imageTypes";
 
@@ -24,9 +24,13 @@ interface DiffPaneProps {
   onForce?: () => void;
   header?: ReactNode;
   images?: ImageSources;
+  /** Enables gutter line selection (partial staging). */
+  selection?: LineSelection;
+  /** Floating actions shown while lines are selected. */
+  selectionBar?: ReactNode;
 }
 
-export function DiffPane({ path, diff, loading, error, onForce, header, images }: DiffPaneProps) {
+export function DiffPane({ path, diff, loading, error, onForce, header, images, selection, selectionBar }: DiffPaneProps) {
   const prefs = useApp((s) => s.preferences);
   const save = useApp((s) => s.savePreferences);
   const viewer = useRef<DiffViewerHandle>(null);
@@ -40,7 +44,7 @@ export function DiffPane({ path, diff, loading, error, onForce, header, images }
   else if (diff.binary && blobImageMime(path) && images) body = <ImageDiff key={path} before={images.before} after={images.after} />;
   else if (diff.binary) body = <EmptyState title="Binary file">This binary file has changed. Its contents can't be shown as text.</EmptyState>;
   else if (diff.tooLarge) body = <TooLargeDiff onShow={() => onForce?.()} />;
-  else body = <DiffViewer ref={viewer} diff={diff} path={path} mode={mode} wrap={prefs?.diffWrap} tabSize={prefs?.diffTabSize} />;
+  else body = <DiffViewer ref={viewer} diff={diff} path={path} mode={mode} wrap={prefs?.diffWrap} tabSize={prefs?.diffTabSize} selection={selection} />;
 
   const canNavigate = !!diff && !diff.binary && !diff.tooLarge && diff.hunks.length > 1;
 
@@ -88,6 +92,11 @@ export function DiffPane({ path, diff, loading, error, onForce, header, images }
       <div className="relative min-h-0 flex-1">
         {body}
         {loading && diff && <div className="progress-indeterminate absolute left-0 top-0 h-[2px] w-1/3 bg-accent" />}
+        {selectionBar && (
+          <div className="pop-in absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-[8px] border border-line bg-bg px-3 py-2" style={{ boxShadow: "0 6px 24px var(--c-shadow)" }}>
+            {selectionBar}
+          </div>
+        )}
       </div>
     </div>
   );

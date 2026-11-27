@@ -1,11 +1,11 @@
-import { forwardRef, useImperativeHandle, useMemo, useRef } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { FileWarning } from "lucide-react";
 import clsx from "clsx";
 import type { DiffLine, FileDiff } from "@/types";
 import { highlightLines, escapeHtml } from "@/utils/highlight";
 import type { Range } from "@/utils/wordDiff";
-import { buildSplitRows, buildUnifiedRows, type SplitRow, type UnifiedRow } from "./diffModel";
+import { buildSplitRows, buildUnifiedRows, hunkLineKeys, lineKey, type SplitRow, type UnifiedRow } from "./diffModel";
 import { EmptyState } from "@/components/common/EmptyState";
 
 const ROW = 20;
@@ -17,12 +17,19 @@ export interface DiffViewerHandle {
   prevHunk: () => void;
 }
 
+/** Line selection for partial staging (keys from `lineKey`). */
+export interface LineSelection {
+  selected: Set<string>;
+  onChange: (keys: string[], select: boolean) => void;
+}
+
 interface DiffViewerProps {
   diff: FileDiff;
   path: string;
   mode: "unified" | "split";
   wrap?: boolean;
   tabSize?: number;
+  selection?: LineSelection;
 }
 
 function renderCode(content: string, html: string | undefined, range: Range | null | undefined, kind: "add" | "del" | null) {
@@ -51,7 +58,32 @@ function useHighlighted(diff: FileDiff, path: string): Map<DiffLine, string> {
   }, [diff, path]);
 }
 
-export const DiffViewer = forwardRef<DiffViewerHandle, DiffViewerProps>(function DiffViewer({ diff, path, mode, wrap: wrapPref, tabSize = 4 }, ref) {
+/** Drag-to-select over the gutter: mousedown decides select vs. deselect. */
+function useGutterDrag(selection?: LineSelection) {
+  const drag = useRef<{ select: boolean } | null>(null);
+  useEffect(() => {
+    const up = () => (drag.current = null);
+    window.addEventListener("mouseup", up);
+    return () => window.removeEventListener("mouseup", up);
+  }, []);
+  return {
+    down: (key: string) => (e: React.MouseEvent) => {
+      if (!selection || e.button !== 0) return;
+      e.preventDefault();
+      const select = !selection.selected.has(key);
+      drag.current = { select };
+      selection.onChange([key], select);
+    },
+    enter: (key: string) => () => {
+      if (selection && drag.current && selection.selected.has(key) !== drag.current.select) selection.onChange([key], drag.current.select);
+    },
+  };
+}
+
+export const DiffViewer = forwardRef<DiffViewerHandle, DiffViewerProps>(function DiffViewer(
+  { diff, path, mode, wrap: wrapPref, tabSize = 4, selection },
+  ref,
+) {
   // Split view wraps long lines so both columns stay aligned and scroll together.
   const wrap = wrapPref || mode === "split";
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -59,6 +91,7 @@ export const DiffViewer = forwardRef<DiffViewerHandle, DiffViewerProps>(function
   const unified = useMemo(() => (mode === "unified" ? buildUnifiedRows(diff) : []), [diff, mode]);
   const split = useMemo(() => (mode === "split" ? buildSplitRows(diff) : []), [diff, mode]);
   const rows: (UnifiedRow | SplitRow)[] = mode === "unified" ? unified : split;
+  const drag = useGutterDrag(selection);
 
   const virtualizer = useVirtualizer({
     count: rows.length,
@@ -89,10 +122,17 @@ export const DiffViewer = forwardRef<DiffViewerHandle, DiffViewerProps>(function
     return <EmptyState title="No content changes">This file has no textual changes{diff.oldMode && diff.newMode ? " (mode changed)" : ""}.</EmptyState>;
   }
 
+  const toggleHunk = (hunk: number) => {
+    if (!selection) return;
+    const keys = hunkLineKeys(diff, hunk);
+    const all = keys.every((k) => selection.selected.has(k));
+    selection.onChange(keys, !all);
+  };
+
   return (
     <div
       ref={scrollRef}
-      className={clsx("diff selectable h-full overflow-auto bg-bg", wrap && "diff-wrap")}
+      className={clsx("diff selectable h-full overflow-auto bg-bg", wrap && "diff-wrap", selection && "diff-selectable")}
       style={{ tabSize }}
       tabIndex={0}
       aria-label={`Diff of ${path}`}
@@ -108,9 +148,9 @@ export const DiffViewer = forwardRef<DiffViewerHandle, DiffViewerProps>(function
               style={{ position: "absolute", top: 0, left: 0, right: 0, transform: `translateY(${v.start}px)`, minWidth: "100%" }}
             >
               {mode === "unified" ? (
-                <UnifiedRowView row={row as UnifiedRow} highlighted={highlighted} />
+                <UnifiedRowView row={row as UnifiedRow} highlighted={highlighted} selection={selection} drag={drag} onHunk={toggleHunk} />
               ) : (
-                <SplitRowView row={row as SplitRow} highlighted={highlighted} />
+                <SplitRowView row={row as SplitRow} highlighted={highlighted} selection={selection} drag={drag} onHunk={toggleHunk} />
               )}
             </div>
           );
@@ -120,16 +160,25 @@ export const DiffViewer = forwardRef<DiffViewerHandle, DiffViewerProps>(function
   );
 });
 
-function UnifiedRowView({ row, highlighted }: { row: UnifiedRow; highlighted: Map<DiffLine, string> }) {
-  if (row.type === "hunk") {
-    return (
-      <div className="diff-row diff-hunk">
-        <div className="diff-gutter" />
-        <div className="diff-gutter" />
-        <div className="diff-code">{row.header}</div>
-      </div>
-    );
-  }
+type Drag = ReturnType<typeof useGutterDrag>;
+
+function HunkRow({ header, hunk, selection, onHunk, gutters }: { header: string; hunk: number; selection?: LineSelection; onHunk: (h: number) => void; gutters: number }) {
+  return (
+    <div
+      className={clsx("diff-row diff-hunk", selection && "cursor-pointer")}
+      onClick={selection ? () => onHunk(hunk) : undefined}
+      data-tooltip={selection ? "Click to select or deselect all changes in this hunk" : undefined}
+    >
+      {Array.from({ length: gutters }, (_, i) => (
+        <div key={i} className="diff-gutter" />
+      ))}
+      <div className="diff-code">{header}</div>
+    </div>
+  );
+}
+
+function UnifiedRowView({ row, highlighted, selection, drag, onHunk }: { row: UnifiedRow; highlighted: Map<DiffLine, string>; selection?: LineSelection; drag: Drag; onHunk: (h: number) => void }) {
+  if (row.type === "hunk") return <HunkRow header={row.header!} hunk={row.hunkIndex} selection={selection} onHunk={onHunk} gutters={2} />;
   const l = row.line!;
   if (l.kind === "noNewline") {
     return (
@@ -141,10 +190,18 @@ function UnifiedRowView({ row, highlighted }: { row: UnifiedRow; highlighted: Ma
     );
   }
   const kind = l.kind === "add" ? "add" : l.kind === "delete" ? "del" : null;
+  const key = lineKey(row.hunkIndex, row.lineIndex!);
+  const selectable = !!selection && kind !== null;
+  const selected = selectable && selection!.selected.has(key);
+  const gutterProps = selectable ? { onMouseDown: drag.down(key), onMouseEnter: drag.enter(key) } : {};
   return (
-    <div className={clsx("diff-row", kind === "add" && "diff-add", kind === "del" && "diff-del")}>
-      <div className="diff-gutter">{l.oldLine ?? ""}</div>
-      <div className="diff-gutter">{l.newLine ?? ""}</div>
+    <div className={clsx("diff-row", kind === "add" && "diff-add", kind === "del" && "diff-del", selected && "diff-line-selected")}>
+      <div className={clsx("diff-gutter", selectable && "diff-gutter-selectable")} {...gutterProps}>
+        {l.oldLine ?? ""}
+      </div>
+      <div className={clsx("diff-gutter", selectable && "diff-gutter-selectable")} {...gutterProps}>
+        {l.newLine ?? ""}
+      </div>
       <div className="diff-code">
         <span className="diff-prefix">{kind === "add" ? "+" : kind === "del" ? "-" : " "}</span>
         <span dangerouslySetInnerHTML={renderCode(l.content, highlighted.get(l), row.range, kind)} />
@@ -153,7 +210,23 @@ function UnifiedRowView({ row, highlighted }: { row: UnifiedRow; highlighted: Ma
   );
 }
 
-function SplitCell({ side, which, highlighted, noNewline }: { side?: { line: DiffLine; range?: Range | null }; which: "left" | "right"; highlighted: Map<DiffLine, string>; noNewline?: boolean }) {
+function SplitCell({
+  side,
+  which,
+  hunk,
+  highlighted,
+  noNewline,
+  selection,
+  drag,
+}: {
+  side?: { line: DiffLine; lineIndex: number; range?: Range | null };
+  which: "left" | "right";
+  hunk: number;
+  highlighted: Map<DiffLine, string>;
+  noNewline?: boolean;
+  selection?: LineSelection;
+  drag: Drag;
+}) {
   if (!side) {
     return (
       <div className="diff-row diff-empty flex-1 basis-0 overflow-hidden">
@@ -165,32 +238,34 @@ function SplitCell({ side, which, highlighted, noNewline }: { side?: { line: Dif
   const l = side.line;
   const kind = l.kind === "add" ? "add" : l.kind === "delete" ? "del" : null;
   const num = which === "left" ? l.oldLine : l.newLine;
+  const key = lineKey(hunk, side.lineIndex);
+  const selectable = !!selection && kind !== null;
+  const selected = selectable && selection!.selected.has(key);
   return (
-    <div className={clsx("diff-row flex-1 basis-0 overflow-hidden", kind === "add" && "diff-add", kind === "del" && "diff-del")}>
-      <div className="diff-gutter">{num ?? ""}</div>
+    <div className={clsx("diff-row flex-1 basis-0 overflow-hidden", kind === "add" && "diff-add", kind === "del" && "diff-del", selected && "diff-line-selected")}>
+      <div className={clsx("diff-gutter", selectable && "diff-gutter-selectable")} {...(selectable ? { onMouseDown: drag.down(key), onMouseEnter: drag.enter(key) } : {})}>
+        {num ?? ""}
+      </div>
       <div className="diff-code overflow-hidden">
         <span className="diff-prefix">{kind === "add" ? "+" : kind === "del" ? "-" : " "}</span>
         <span dangerouslySetInnerHTML={renderCode(l.content, highlighted.get(l), side.range, kind)} />
-        {noNewline && <span className="ml-2 text-fg-muted italic" title="No newline at end of file">⏎̸</span>}
+        {noNewline && (
+          <span className="ml-2 text-fg-muted italic" title="No newline at end of file">
+            ⏎̸
+          </span>
+        )}
       </div>
     </div>
   );
 }
 
-function SplitRowView({ row, highlighted }: { row: SplitRow; highlighted: Map<DiffLine, string> }) {
-  if (row.type === "hunk") {
-    return (
-      <div className="diff-row diff-hunk">
-        <div className="diff-gutter" />
-        <div className="diff-code">{row.header}</div>
-      </div>
-    );
-  }
+function SplitRowView({ row, highlighted, selection, drag, onHunk }: { row: SplitRow; highlighted: Map<DiffLine, string>; selection?: LineSelection; drag: Drag; onHunk: (h: number) => void }) {
+  if (row.type === "hunk") return <HunkRow header={row.header!} hunk={row.hunkIndex} selection={selection} onHunk={onHunk} gutters={1} />;
   return (
     <div className="flex">
-      <SplitCell side={row.left} which="left" highlighted={highlighted} noNewline={row.noNewlineLeft} />
+      <SplitCell side={row.left} which="left" hunk={row.hunkIndex} highlighted={highlighted} noNewline={row.noNewlineLeft} selection={selection} drag={drag} />
       <div className="w-px flex-none bg-line" />
-      <SplitCell side={row.right} which="right" highlighted={highlighted} noNewline={row.noNewlineRight} />
+      <SplitCell side={row.right} which="right" hunk={row.hunkIndex} highlighted={highlighted} noNewline={row.noNewlineRight} selection={selection} drag={drag} />
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSplitRows, buildUnifiedRows } from "./diffModel";
+import { buildSplitRows, buildUnifiedRows, hunkLineKeys, lineKey } from "./diffModel";
 import type { FileDiff } from "@/types";
 
 const diff: FileDiff = {
@@ -55,5 +55,15 @@ describe("diff model", () => {
     expect(rows[4].left?.line.oldLine).toBe(3);
     expect(rows[4].right?.line.newLine).toBe(4);
     expect(rows[5].noNewlineRight).toBe(true);
+  });
+});
+
+describe("line selection keys", () => {
+  it("lists only changed lines of a hunk", () => {
+    expect(hunkLineKeys(diff, 0)).toEqual(["0:1", "0:2", "0:3", "0:5"]);
+    expect(lineKey(2, 7)).toBe("2:7");
+    const rows = buildUnifiedRows(diff);
+    expect(rows[2].lineIndex).toBe(1);
+    expect(buildSplitRows(diff)[2].right?.lineIndex).toBe(2);
   });
 });
