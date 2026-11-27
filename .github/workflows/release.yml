@@ -1,0 +1,41 @@
+name: Release packages
+
+# Builds .deb, .rpm and AppImage bundles for tagged releases and attaches them
+# to a draft GitHub release. The Snap is published by snap.yml.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  bundles:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libdbus-1-dev libayatana-appindicator3-dev patchelf rpm file
+      - run: npm ci --no-audit --no-fund
+      - run: npx tauri build --bundles deb,rpm,appimage
+        env:
+          GITVORA_GITHUB_CLIENT_ID: ${{ vars.GITVORA_GITHUB_CLIENT_ID }}
+      - uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          files: |
+            src-tauri/target/release/bundle/deb/*.deb
+            src-tauri/target/release/bundle/rpm/*.rpm
+            src-tauri/target/release/bundle/appimage/*.AppImage

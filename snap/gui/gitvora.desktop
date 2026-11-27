@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Gitvora
+GenericName=Git Client
+Comment=A fast, friendly Git client
+Exec=gitvora %U
+Icon=${SNAP}/meta/gui/gitvora.png
+Terminal=false
+Categories=Development;RevisionControl;
+Keywords=git;github;gitlab;version control;repository;commit;branch;
+StartupWMClass=gitvora
+StartupNotify=true

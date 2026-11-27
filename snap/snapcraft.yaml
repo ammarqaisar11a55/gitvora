@@ -1,0 +1,114 @@
+name: gitvora
+title: Gitvora
+summary: A fast, friendly Git client for Linux
+description: |
+  Gitvora is an open-source desktop Git client. It lets you work with Git
+  repositories without the command line: review changes with a clear diff
+  viewer, stage files, write commits, manage branches, browse history and
+  synchronise with GitHub, GitLab, Bitbucket or any Git server.
+
+  Features:
+  - Changes view with staging, discarding to the trash and conflict resolution
+  - Unified and side-by-side diffs with syntax highlighting
+  - History with branch comparison, revert, cherry-pick and tags
+  - Fetch, pull and push with progress, rejected-push and divergence handling
+  - GitHub and GitHub Enterprise sign-in, publishing and pull requests
+  - Stashes, worktrees, submodule and Git LFS awareness
+  - Light, dark and system themes
+
+  Gitvora uses the official Git command-line tool. Access tokens are kept in
+  your desktop keyring.
+
+  Gitvora is an independent project and is not affiliated with GitHub, Inc.
+website: https://github.com/ammarqaisar11a55/gitvora
+source-code: https://github.com/ammarqaisar11a55/gitvora
+issues: https://github.com/ammarqaisar11a55/gitvora/issues
+contact: https://github.com/ammarqaisar11a55/gitvora/issues
+license: MIT
+icon: snap/gui/gitvora.png
+adopt-info: gitvora
+grade: stable
+confinement: strict
+base: core26
+compression: lzo
+
+platforms:
+  amd64:
+  arm64:
+
+apps:
+  gitvora:
+    command: usr/bin/gitvora
+    desktop: usr/share/applications/gitvora.desktop
+    common-id: io.github.ammarqaisar11a55.gitvora
+    extensions: [gnome]
+    environment:
+      # Use the Git bundled in this snap and its helper programs.
+      GITVORA_GIT_PATH: $SNAP/usr/bin/git
+      GIT_EXEC_PATH: $SNAP/usr/lib/git-core
+      GIT_TEMPLATE_DIR: $SNAP/usr/share/git-core/templates
+      GIT_SSL_CAINFO: /etc/ssl/certs/ca-certificates.crt
+    plugs:
+      - home
+      - removable-media
+      - network
+      - password-manager-service
+      - ssh-keys
+      - gpg-keys
+      - git-config
+
+plugs:
+  # Read the user's Git configuration and let them update user.name / user.email
+  # from Settings (git writes through a .lock file and renames it).
+  git-config:
+    interface: personal-files
+    read:
+      - $HOME/.gitconfig
+      - $HOME/.config/git
+      - $HOME/.gitignore_global
+    write:
+      - $HOME/.gitconfig
+      - $HOME/.gitconfig.lock
+
+parts:
+  gitvora:
+    plugin: nil
+    source: .
+    build-snaps:
+      - node/22/stable
+      - rustup
+    build-packages:
+      - build-essential
+      - pkg-config
+      - curl
+      - file
+      - libwebkit2gtk-4.1-dev
+      - libsoup-3.0-dev
+      - libjavascriptcoregtk-4.1-dev
+      - librsvg2-dev
+      - libdbus-1-dev
+    stage-packages:
+      - git
+      - git-lfs
+      - openssh-client
+      - less
+    override-pull: |
+      craftctl default
+      craftctl set version="$(node -p "require('./package.json').version" 2>/dev/null || grep -m1 '"version"' package.json | cut -d'"' -f4)"
+    override-build: |
+      set -eu
+      rustup toolchain install stable --profile minimal
+      rustup default stable
+      npm ci --no-audit --no-fund
+      npx tauri build --no-bundle
+      install -Dm755 src-tauri/target/release/gitvora "$CRAFT_PART_INSTALL/usr/bin/gitvora"
+      install -Dm644 snap/gui/gitvora.desktop "$CRAFT_PART_INSTALL/usr/share/applications/gitvora.desktop"
+      install -Dm644 src-tauri/icons/128x128.png "$CRAFT_PART_INSTALL/usr/share/icons/hicolor/128x128/apps/gitvora.png"
+      install -Dm644 src-tauri/icons/icon.png "$CRAFT_PART_INSTALL/usr/share/icons/hicolor/512x512/apps/gitvora.png"
+      install -Dm644 LICENSE "$CRAFT_PART_INSTALL/usr/share/doc/gitvora/LICENSE"
+    prime:
+      - -usr/share/doc/git/contrib
+      - -usr/share/man
+      - -usr/share/perl*
+      - -usr/lib/git-core/git-gui*
+      - -usr/lib/git-core/git-citool
