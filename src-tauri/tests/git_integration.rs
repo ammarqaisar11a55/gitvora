@@ -43,9 +43,13 @@ fn write(dir: &Path, name: &str, content: &str) {
 
 async fn commit_all(git: &Git, dir: &Path, msg: &str) -> String {
     ops::stage_all(git, dir).await.unwrap();
-    ops::commit(git, dir, &CommitRequest { summary: msg.into(), description: None, amend: false, allow_empty: false })
-        .await
-        .unwrap()
+    ops::commit(
+        git,
+        dir,
+        &CommitRequest { summary: msg.into(), description: None, amend: false, allow_empty: false, no_verify: false },
+    )
+    .await
+    .unwrap()
 }
 
 async fn new_repo(git: &Git) -> (TempDir, PathBuf) {
@@ -189,15 +193,18 @@ async fn binary_files_are_flagged() {
 async fn commit_validation_amend_and_undo() {
     let git = setup();
     let (_tmp, dir) = new_repo(&git).await;
-    let empty =
-        ops::commit(&git, &dir, &CommitRequest { summary: "   ".into(), description: None, amend: false, allow_empty: false })
-            .await;
+    let empty = ops::commit(
+        &git,
+        &dir,
+        &CommitRequest { summary: "   ".into(), description: None, amend: false, allow_empty: false, no_verify: false },
+    )
+    .await;
     assert_eq!(empty.unwrap_err().kind, ErrorKind::InvalidInput);
 
     let nothing = ops::commit(
         &git,
         &dir,
-        &CommitRequest { summary: "nothing".into(), description: None, amend: false, allow_empty: false },
+        &CommitRequest { summary: "nothing".into(), description: None, amend: false, allow_empty: false, no_verify: false },
     )
     .await;
     assert_eq!(nothing.unwrap_err().kind, ErrorKind::NothingToCommit);
@@ -207,7 +214,13 @@ async fn commit_validation_amend_and_undo() {
     ops::commit(
         &git,
         &dir,
-        &CommitRequest { summary: "Add f".into(), description: Some("Body text".into()), amend: false, allow_empty: false },
+        &CommitRequest {
+            summary: "Add f".into(),
+            description: Some("Body text".into()),
+            amend: false,
+            allow_empty: false,
+            no_verify: false,
+        },
     )
     .await
     .unwrap();
@@ -218,7 +231,7 @@ async fn commit_validation_amend_and_undo() {
     ops::commit(
         &git,
         &dir,
-        &CommitRequest { summary: "Add f (amended)".into(), description: None, amend: true, allow_empty: true },
+        &CommitRequest { summary: "Add f (amended)".into(), description: None, amend: true, allow_empty: true, no_verify: false },
     )
     .await
     .unwrap();
@@ -230,26 +243,6 @@ async fn commit_validation_amend_and_undo() {
     let st = status::status(&git, &dir).await.unwrap();
     assert!(st.files.iter().any(|f| f.path == "f.txt" && f.staged));
     assert_eq!(log::log(&git, &dir, None, 0, 10, None, None).await.unwrap().len(), 1);
-}
-
-#[tokio::test]
-async fn hooks_run_and_can_reject_commits() {
-    let git = setup();
-    let (_tmp, dir) = new_repo(&git).await;
-    let hook = dir.join(".git/hooks/pre-commit");
-    std::fs::write(&hook, "#!/bin/sh\necho 'blocked by hook' >&2\nexit 1\n").unwrap();
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).unwrap();
-    }
-    write(&dir, "x.txt", "x\n");
-    ops::stage_all(&git, &dir).await.unwrap();
-    let err =
-        ops::commit(&git, &dir, &CommitRequest { summary: "x".into(), description: None, amend: false, allow_empty: false })
-            .await
-            .unwrap_err();
-    assert!(err.detail.unwrap_or_default().contains("blocked by hook"));
 }
 
 #[tokio::test]
@@ -592,4 +585,159 @@ async fn unborn_repository_behaves() {
     let st = status::status(&git, tmp.path()).await.unwrap();
     assert!(st.head_oid.is_none());
     assert_eq!(st.files[0].kind, ChangeKind::Untracked);
+}
+
+// ------------------------------------------------------------------ partial staging
+
+fn line_request(
+    diff: &gitvora_lib::git::diff::FileDiff,
+    path: &str,
+    kind: &str,
+    action: gitvora_lib::git::patch::LineAction,
+    pick: impl Fn(&str, &str) -> bool,
+) -> gitvora_lib::git::patch::LineSelectionRequest {
+    use gitvora_lib::git::diff::DiffLineKind;
+    let mut lines = Vec::new();
+    for (hi, h) in diff.hunks.iter().enumerate() {
+        for (li, l) in h.lines.iter().enumerate() {
+            let k = match l.kind {
+                DiffLineKind::Add => "+",
+                DiffLineKind::Delete => "-",
+                _ => continue,
+            };
+            if pick(k, &l.content) {
+                lines.push((hi, li));
+            }
+        }
+    }
+    gitvora_lib::git::patch::LineSelectionRequest {
+        path: path.into(),
+        old_path: None,
+        kind: kind.into(),
+        action,
+        hunk_headers: diff.hunks.iter().map(|h| h.header.clone()).collect(),
+        lines,
+        ignore_whitespace: false,
+    }
+}
+
+#[tokio::test]
+async fn stages_unstages_and_discards_individual_lines() {
+    use gitvora_lib::git::patch::{apply_selection, LineAction};
+    let git = setup();
+    let (_tmp, dir) = new_repo(&git).await;
+    write(&dir, "f.txt", "one\ntwo\nthree\nfour\nfive\n");
+    commit_all(&git, &dir, "base").await;
+    write(&dir, "f.txt", "one\nTWO\nthree\nfour\nFIVE\nsix\n");
+
+    // Stage only the change to line 2.
+    let d = diff::working_file_diff(&git, &dir, "f.txt", None, WorkingSide::Unstaged, DiffOptions::default()).await.unwrap();
+    let req = line_request(&d, "f.txt", "modified", LineAction::Stage, |_, c| c == "two" || c == "TWO");
+    apply_selection(&git, &dir, &req).await.unwrap();
+    let staged = git.run_text(&dir, &["diff", "--cached", "--", "f.txt"]).await.unwrap();
+    assert!(staged.contains("-two") && staged.contains("+TWO"), "{staged}");
+    assert!(!staged.contains("FIVE") && !staged.contains("six"), "{staged}");
+
+    // Unstage it again.
+    let sd = diff::working_file_diff(&git, &dir, "f.txt", None, WorkingSide::Staged, DiffOptions::default()).await.unwrap();
+    let req = line_request(&sd, "f.txt", "modified", LineAction::Unstage, |_, _| true);
+    apply_selection(&git, &dir, &req).await.unwrap();
+    assert!(git.run_text(&dir, &["diff", "--cached"]).await.unwrap().trim().is_empty());
+
+    // Discard just the added "six" line from the working tree.
+    let d = diff::working_file_diff(&git, &dir, "f.txt", None, WorkingSide::Unstaged, DiffOptions::default()).await.unwrap();
+    let req = line_request(&d, "f.txt", "modified", LineAction::Discard, |k, c| k == "+" && c == "six");
+    apply_selection(&git, &dir, &req).await.unwrap();
+    assert_eq!(std::fs::read_to_string(dir.join("f.txt")).unwrap(), "one\nTWO\nthree\nfour\nFIVE\n");
+
+    // A stale selection is rejected.
+    let mut stale = line_request(&d, "f.txt", "modified", LineAction::Stage, |_, _| true);
+    stale.hunk_headers = vec!["@@ -1 +1 @@".into()];
+    assert_eq!(apply_selection(&git, &dir, &stale).await.unwrap_err().kind, ErrorKind::InvalidInput);
+}
+
+#[tokio::test]
+async fn stages_part_of_a_new_file() {
+    use gitvora_lib::git::patch::{apply_selection, LineAction};
+    let git = setup();
+    let (_tmp, dir) = new_repo(&git).await;
+    write(&dir, "new.txt", "a\nb\nc\n");
+    let d = diff::working_file_diff(&git, &dir, "new.txt", None, WorkingSide::Untracked, DiffOptions::default()).await.unwrap();
+    let req = line_request(&d, "new.txt", "untracked", LineAction::Stage, |_, c| c != "b");
+    apply_selection(&git, &dir, &req).await.unwrap();
+    assert_eq!(git.run_text(&dir, &["show", ":new.txt"]).await.unwrap(), "a\nc\n");
+    assert_eq!(std::fs::read_to_string(dir.join("new.txt")).unwrap(), "a\nb\nc\n");
+}
+
+// ------------------------------------------------------------------ interactive rebase
+
+#[tokio::test]
+async fn interactive_rebase_squash_reword_reorder_drop() {
+    use gitvora_lib::git::rebase::{interactive, TodoAction, TodoItem};
+    let git = setup();
+    let (_tmp, dir) = new_repo(&git).await;
+    let mut shas = Vec::new();
+    for name in ["a", "b", "c", "d"] {
+        write(&dir, &format!("{name}.txt"), name);
+        shas.push(commit_all(&git, &dir, &format!("add {name}")).await);
+    }
+    let it = |i: usize, action, msg: Option<&str>| TodoItem { sha: shas[i].clone(), action, message: msg.map(String::from) };
+    // Oldest first: squash b into a with a new message, drop c, reword d, and move d before a.
+    let items = vec![
+        it(3, TodoAction::Reword, Some("Add d (reworded)")),
+        it(0, TodoAction::Pick, Some("Add a and b")),
+        it(1, TodoAction::Squash, None),
+        it(2, TodoAction::Drop, None),
+    ];
+    interactive(&git, &dir, &items).await.unwrap();
+    let log = log::log(&git, &dir, None, 0, 10, None, None).await.unwrap();
+    let summaries: Vec<_> = log.iter().map(|c| c.summary.as_str()).collect();
+    assert_eq!(summaries, vec!["Add a and b", "Add d (reworded)", "Initial commit"]);
+    assert!(dir.join("a.txt").exists() && dir.join("b.txt").exists() && dir.join("d.txt").exists());
+    assert!(!dir.join("c.txt").exists());
+
+    // Dirty working trees are refused.
+    write(&dir, "a.txt", "changed");
+    let head = log[0].sha.clone();
+    let err = interactive(&git, &dir, &[TodoItem { sha: head, action: TodoAction::Reword, message: Some("x".into()) }])
+        .await
+        .unwrap_err();
+    assert_eq!(err.kind, ErrorKind::LocalChangesOverwritten);
+}
+
+#[tokio::test]
+async fn rebase_onto_branch() {
+    use gitvora_lib::git::rebase::rebase_onto;
+    let git = setup();
+    let (_tmp, dir) = new_repo(&git).await;
+    branch::create(&git, &dir, "feature", None, true).await.unwrap();
+    write(&dir, "feature.txt", "f");
+    commit_all(&git, &dir, "feature work").await;
+    branch::checkout(&git, &dir, "main", false).await.unwrap();
+    write(&dir, "main.txt", "m");
+    let main_head = commit_all(&git, &dir, "main work").await;
+    branch::checkout(&git, &dir, "feature", false).await.unwrap();
+    rebase_onto(&git, &dir, "main").await.unwrap();
+    let log = log::log(&git, &dir, None, 0, 5, None, None).await.unwrap();
+    assert_eq!(log[0].summary, "feature work");
+    assert_eq!(log[0].parents, vec![main_head]);
+}
+
+#[tokio::test]
+async fn commit_hook_failure_is_reported_and_can_be_bypassed() {
+    let git = setup();
+    let (_tmp, dir) = new_repo(&git).await;
+    let hook = dir.join(".git/hooks/pre-commit");
+    std::fs::write(&hook, "#!/bin/sh\necho 'lint failed' >&2\nexit 1\n").unwrap();
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    write(&dir, "x.txt", "x\n");
+    ops::stage_all(&git, &dir).await.unwrap();
+    let req = CommitRequest { summary: "x".into(), description: None, amend: false, allow_empty: false, no_verify: false };
+    let err = ops::commit(&git, &dir, &req).await.unwrap_err();
+    assert_eq!(err.kind, ErrorKind::HookFailed);
+    assert!(err.detail.unwrap_or_default().contains("lint failed"));
+    ops::commit(&git, &dir, &CommitRequest { no_verify: true, ..req }).await.unwrap();
 }

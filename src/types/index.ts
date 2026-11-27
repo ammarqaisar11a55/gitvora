@@ -14,6 +14,7 @@ export type ErrorKind =
   | "repositoryNotFound"
   | "noUpstream"
   | "nothingToCommit"
+  | "hookFailed"
   | "cancelled"
   | "invalidInput"
   | "notFound"
@@ -414,4 +415,25 @@ export interface UpdateInfo {
 
 export interface DiscardResult {
   trashed: string[];
+}
+
+export type LineAction = "stage" | "unstage" | "discard";
+
+export type TodoAction = "pick" | "reword" | "squash" | "fixup" | "drop";
+
+export interface TodoItem {
+  sha: string;
+  action: TodoAction;
+  message: string | null;
+}
+
+export interface TrampolinePrompt {
+  id: number;
+  kind: "credentials" | "password" | "passphrase" | "hostKey" | "text";
+  title: string;
+  message: string;
+  host: string | null;
+  username: string | null;
+  operation: string;
+  canRemember: boolean;
 }

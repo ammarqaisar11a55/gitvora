@@ -62,7 +62,8 @@ impl Default for Preferences {
     fn default() -> Self {
         Self {
             theme: "system".into(),
-            editor: "system".into(),
+            // Inside the snap, host editors are reachable only through the portal's app chooser.
+            editor: if std::env::var_os("SNAP").is_some() { "choose".into() } else { "system".into() },
             custom_editor_command: String::new(),
             merge_tool: String::new(),
             diff_view: "unified".into(),
@@ -122,6 +123,9 @@ pub struct PersistedState {
     pub preferences: Preferences,
     pub accounts: Vec<Account>,
     pub onboarding_complete: bool,
+    /// Keys of Git credentials saved in the keyring by the credential helper
+    /// (e.g. `https://gitlab.com`). Secrets themselves are only in the keyring.
+    pub saved_credentials: Vec<String>,
 }
 
 impl Default for PersistedState {
@@ -134,6 +138,7 @@ impl Default for PersistedState {
             preferences: Preferences::default(),
             accounts: Vec::new(),
             onboarding_complete: false,
+            saved_credentials: Vec::new(),
         }
     }
 }

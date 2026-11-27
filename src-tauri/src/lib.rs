@@ -54,6 +54,14 @@ pub fn run() {
             let store = SettingsStore::load(config_dir.join("state.json"));
             let native_title_bar = store.get().preferences.native_title_bar;
             app.manage(AppState::new(store));
+            // Credential trampoline: git / ssh prompts are answered by this app.
+            app.manage(std::sync::Arc::new(commands::trampoline::PromptHub::default()));
+            match security::trampoline::Trampoline::start(commands::trampoline::handler(app.handle().clone())) {
+                Ok(t) => {
+                    let _ = app.state::<AppState>().trampoline.set(t);
+                }
+                Err(e) => log::error!("Could not start the credential trampoline: {e}"),
+            }
             if let Some(w) = app.get_webview_window("main") {
                 if native_title_bar {
                     let _ = w.set_decorations(true);
@@ -144,6 +152,13 @@ pub fn run() {
             commands::git::git_config_global,
             commands::git::git_config_set,
             commands::git::git_config_list,
+            commands::git::git_apply_lines,
+            commands::git::git_rebase_onto,
+            commands::git::git_rebase_interactive,
+            // credentials
+            commands::trampoline::trampoline_respond,
+            commands::trampoline::saved_credentials,
+            commands::trampoline::remove_saved_credential,
             // github
             commands::github::github_device_start,
             commands::github::github_device_complete,

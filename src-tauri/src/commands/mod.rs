@@ -6,10 +6,11 @@ pub mod git;
 pub mod github;
 pub mod repository;
 pub mod system;
+pub mod trampoline;
 
 use std::ffi::OsString;
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex, RwLock};
+use std::sync::{Arc, Mutex, OnceLock, RwLock};
 
 use tauri::{AppHandle, Emitter};
 
@@ -18,7 +19,7 @@ use crate::git::progress::{ProgressKind, ProgressTracker};
 use crate::git::runner::LineSink;
 use crate::git::{Git, Operations, RunOptions};
 use crate::providers;
-use crate::security::{askpass, credentials};
+use crate::security::trampoline::{TokenGuard, Trampoline};
 use crate::settings::{Account, SettingsStore};
 
 pub const PROGRESS_EVENT: &str = "git-progress";
@@ -29,6 +30,7 @@ pub struct AppState {
     pub ops: Operations,
     pub settings: SettingsStore,
     pub http: reqwest::Client,
+    pub trampoline: OnceLock<Arc<Trampoline>>,
 }
 
 impl AppState {
@@ -46,7 +48,14 @@ impl AppState {
             .timeout(std::time::Duration::from_secs(60))
             .build()
             .expect("HTTP client");
-        Self { git: RwLock::new(git), git_error: RwLock::new(err), ops: Operations::default(), settings, http }
+        Self {
+            git: RwLock::new(git),
+            git_error: RwLock::new(err),
+            ops: Operations::default(),
+            settings,
+            http,
+            trampoline: OnceLock::new(),
+        }
     }
 
     pub fn git(&self) -> AppResult<Git> {
@@ -96,25 +105,27 @@ pub fn repo_path(p: &str) -> AppResult<PathBuf> {
     Ok(path)
 }
 
-/// Askpass environment when `url` is HTTPS on a host the user signed in to.
-pub async fn credentials_env(state: &AppState, url: &str, account_id: Option<&str>) -> Vec<(OsString, OsString)> {
-    let Some((proto, host, _)) = providers::split_remote_url(url) else { return vec![] };
-    if proto != "https" {
-        return vec![];
-    }
-    let account = match account_id {
-        Some(id) => state.account(id).ok().filter(|a| a.host().eq_ignore_ascii_case(&host)),
-        None => state.account_for_host(&host),
+/// Environment that routes git / ssh credential prompts through the
+/// trampoline for one operation. Keep the returned guard alive while git runs.
+///
+/// For HTTPS remotes on a host with a signed-in account, the user's own
+/// credential helpers are disabled so the account's token is always used.
+pub fn credentials_env(
+    state: &AppState,
+    url: &str,
+    account_id: Option<&str>,
+    title: &str,
+) -> (Vec<(OsString, OsString)>, Option<TokenGuard>) {
+    let Some(trampoline) = state.trampoline.get() else { return (vec![], None) };
+    let reset = match providers::split_remote_url(url) {
+        Some((proto, host, _)) if proto == "https" => match account_id {
+            Some(id) => state.account(id).map(|a| a.host().eq_ignore_ascii_case(&host)).unwrap_or(false),
+            None => state.account_for_host(&host).is_some(),
+        },
+        _ => false,
     };
-    let Some(account) = account else { return vec![] };
-    match credentials::get_token(&account.id).await {
-        Ok(Some(token)) => askpass::env_for(&host, &account.login, &token),
-        Ok(None) => vec![],
-        Err(e) => {
-            log::warn!("Could not read token for {}: {}", account.login, e.message);
-            vec![]
-        }
-    }
+    let (env, guard) = trampoline.env(title, reset);
+    (env, Some(guard))
 }
 
 /// Removes the operation from the registry when dropped.

@@ -8,7 +8,7 @@ import { chooseAction } from "@/components/common/ChoiceDialog";
 import { defaultRemote, useRepo } from "./repo";
 import { useApp } from "./app";
 import { openDialog, toast, useUi } from "./ui";
-import type { FileChange, PullStrategy } from "@/types";
+import type { FileChange, PullStrategy, TodoItem } from "@/types";
 
 const AUTOSTASH_PREFIX = "gitvora-autostash:";
 
@@ -130,16 +130,28 @@ export async function ignorePath(pattern: string) {
 
 // ------------------------------------------------------------------ commits
 
-export async function commit(summary: string, description: string, amend: boolean): Promise<boolean> {
+export async function commit(summary: string, description: string, amend: boolean, noVerify = false): Promise<boolean> {
   const repo = repoPath();
   const store = useRepo.getState();
   store.setBusy("Commit");
   try {
-    await git.commit(repo, { summary, description, amend, allowEmpty: amend });
+    await git.commit(repo, { summary, description, amend, allowEmpty: amend, noVerify });
     useRepo.getState().clearDraft();
     return true;
   } catch (e) {
-    reportError(amend ? "Amend commit failed" : "Commit failed", e);
+    const err = toAppError(e);
+    if (err.kind === "hookFailed") {
+      useRepo.getState().setBusy(null);
+      // Like GitHub Desktop: show the hook output and let the user decide.
+      const choice = await chooseAction<"bypass">({
+        title: "Commit hook failed",
+        message: `${err.message}\n\n${(err.detail ?? "").trim().split("\n").slice(-25).join("\n")}`,
+        choices: [{ value: "bypass", label: "Commit without hooks", danger: true }],
+      });
+      if (choice === "bypass") return await commit(summary, description, amend, true);
+    } else {
+      reportError(amend ? "Amend commit failed" : "Commit failed", err);
+    }
     return false;
   } finally {
     useRepo.getState().setBusy(null);
@@ -648,5 +660,49 @@ export async function addRepositoryAtPath(path: string): Promise<boolean> {
     }
     reportError("Add repository", err);
     return false;
+  }
+}
+
+// ------------------------------------------------------------------ rebase
+
+export async function rebaseOnto(branch: string) {
+  const repo = repoPath();
+  const current = useRepo.getState().status?.branch ?? "HEAD";
+  useRepo.getState().setBusy("Rebase");
+  try {
+    await git.rebaseOnto(repo, branch);
+    toast({ kind: "success", title: `Rebased ${current} onto ${branch}` });
+  } catch (e) {
+    const err = toAppError(e);
+    if (err.kind === "conflict") {
+      toast({ kind: "warning", title: "Rebase has conflicts", message: "Resolve them in the Changes tab, then continue the rebase.", timeout: 10000 });
+      useRepo.getState().setTab("changes");
+    } else reportError("Rebase failed", err);
+  } finally {
+    useRepo.getState().setBusy(null);
+    await useRepo.getState().refreshAll();
+  }
+}
+
+/** Apply an interactive rebase plan (oldest commit first). */
+export async function rewriteHistory(items: TodoItem[]): Promise<boolean> {
+  const repo = repoPath();
+  useRepo.getState().setBusy("Rewrite history");
+  try {
+    await git.rebaseInteractive(repo, items);
+    toast({ kind: "success", title: "History updated" });
+    return true;
+  } catch (e) {
+    const err = toAppError(e);
+    if (err.kind === "conflict") {
+      toast({ kind: "warning", title: "Conflicts while rewriting history", message: "Resolve them in the Changes tab, then continue or abort the rebase.", timeout: 10000 });
+      useRepo.getState().setTab("changes");
+      return true;
+    }
+    reportError("Rewrite history failed", err);
+    return false;
+  } finally {
+    useRepo.getState().setBusy(null);
+    await useRepo.getState().refreshAll();
   }
 }

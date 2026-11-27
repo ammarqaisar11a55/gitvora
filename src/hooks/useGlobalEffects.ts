@@ -9,7 +9,7 @@ import { runCommand } from "@/store/commands";
 import { addRepositoryAtPath } from "@/store/actions";
 import { SHORTCUTS, eventToAccelerator, resolveShortcut } from "@/utils/shortcuts";
 import { system } from "@/services/filesystem";
-import type { ProgressEvent } from "@/types";
+import type { ProgressEvent, TrampolinePrompt } from "@/types";
 
 /** Apply the theme and UI scale to the document, following the system when requested. */
 export function useThemeEffect() {
@@ -48,6 +48,17 @@ export function useGlobalEffects() {
     let un: (() => void) | undefined;
     void listen<ProgressEvent>("git-progress", ({ payload }) => {
       useUi.getState().updateProgress(payload.opId, payload.percent, payload.text);
+    }).then((u) => (un = u));
+    return () => un?.();
+  }, []);
+
+  // Credential prompts relayed by the trampoline (git / ssh asking for input).
+  useEffect(() => {
+    let un: (() => void) | undefined;
+    void listen<TrampolinePrompt>("trampoline-prompt", ({ payload }) => {
+      void import("@/components/dialogs/CredentialPromptDialog").then(({ CredentialPromptDialog }) =>
+        useUi.getState().openDialog(CredentialPromptDialog, { prompt: payload }),
+      );
     }).then((u) => (un = u));
     return () => un?.();
   }, []);

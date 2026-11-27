@@ -3,7 +3,7 @@ import { X, Monitor, Moon, Sun, Users, Plug, GitBranch, Palette, MessageSquareWa
 import clsx from "clsx";
 import { useApp } from "@/store/app";
 import { useUi, toast } from "@/store/ui";
-import { git } from "@/services/git";
+import { git, credentials } from "@/services/git";
 import { github } from "@/services/github";
 import { system, pickFolder } from "@/services/filesystem";
 import { toAppError } from "@/services/ipc";
@@ -189,10 +189,11 @@ function AccountsSection() {
         )}
       </div>
       <Section title="Other hosting providers">
-        <p className="text-fg-muted">
-          GitLab, Bitbucket and self-hosted servers work through Git directly: Gitvora uses your SSH keys and Git credential helpers. Pull and merge requests open in your
-          browser.
+        <p className="mb-3 text-fg-muted">
+          GitLab, Bitbucket and self-hosted servers work through Git directly. When a server asks for a username and password (or access token), Gitvora asks you and can
+          save the answer in your system keyring. SSH remotes use your SSH keys; Gitvora asks for key passphrases and new host keys when needed.
         </p>
+        <SavedCredentials />
       </Section>
       <Section title="OAuth application (advanced)">
         <p className="mb-2 text-fg-muted">
@@ -230,6 +231,7 @@ function IntegrationsSection() {
       <Section title="External editor">
         <select className="select mb-2 w-[320px]" value={prefs.editor} onChange={(e) => save({ editor: e.target.value })}>
           <option value="system">System default application</option>
+          <option value="choose">Ask with the system app chooser</option>
           {editors.data?.map((ed) => (
             <option key={ed.id} value={ed.id}>
               {ed.name}
@@ -249,7 +251,12 @@ function IntegrationsSection() {
             <p className="hint mt-1">%p is replaced with the path; otherwise the path is appended. No shell is used.</p>
           </div>
         )}
-        {inSnap && <p className="hint mt-2">Inside the snap sandbox, editors installed on your system may not be launchable directly. "System default application" opens files through the desktop portal.</p>}
+        {inSnap && (
+          <p className="hint mt-2">
+            Inside the snap sandbox, editors installed on your system are opened through the desktop portal. “Ask with the system app chooser” lets you pick any
+            installed editor.
+          </p>
+        )}
       </Section>
       <Section title="Merge tool">
         <input className="input mb-1 w-[320px]" defaultValue={prefs.mergeTool} placeholder="Use Git's merge.tool setting" onBlur={(e) => e.target.value.trim() !== prefs.mergeTool && save({ mergeTool: e.target.value.trim() })} />
@@ -640,5 +647,34 @@ function AdvancedSection() {
         </div>
       </Section>
     </>
+  );
+}
+
+function SavedCredentials() {
+  const list = useAsync(() => credentials.saved(), []);
+  if (!list.data || list.data.length === 0) return <p className="hint">No Git credentials are saved.</p>;
+  return (
+    <div className="rounded-[6px] border border-line">
+      {list.data.map((key) => (
+        <div key={key} className="flex items-center gap-2 border-b border-line px-3 py-1.5 last:border-b-0">
+          <span className="flex-1 font-mono text-[12px]">{key}</span>
+          <button
+            type="button"
+            className="btn h-[22px]"
+            onClick={async () => {
+              try {
+                await credentials.remove(key);
+                list.reload();
+                toast({ kind: "success", title: `Removed saved credentials for ${key}` });
+              } catch (e) {
+                actions.reportError("Remove credentials", e);
+              }
+            }}
+          >
+            Remove
+          </button>
+        </div>
+      ))}
+    </div>
   );
 }

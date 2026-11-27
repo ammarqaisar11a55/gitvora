@@ -2,8 +2,9 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    // When git invokes us as GIT_ASKPASS, answer and exit before starting any UI.
-    if gitvora_lib::security::askpass::handle_if_askpass() {
+    // When git / ssh start us as askpass or credential helper, relay the
+    // request to the running app and exit before starting any UI.
+    if gitvora_lib::security::trampoline::handle_if_trampoline() {
         return;
     }
     gitvora_lib::run()

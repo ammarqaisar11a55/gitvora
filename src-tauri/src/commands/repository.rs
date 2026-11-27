@@ -150,7 +150,7 @@ pub async fn repo_clone(app: AppHandle, state: State<'_, AppState>, request: Clo
         .unwrap_or_else(|| repo::clone_dir_name(&request.url));
     validate::folder_name(&name)?;
     let dest = parent.join(&name);
-    let env = credentials_env(&state, &request.url, request.account_id.as_deref()).await;
+    let (env, _cred) = credentials_env(&state, &request.url, request.account_id.as_deref(), &format!("Cloning {name}"));
     let (opts, _guard) = progress_options(&app, &state, &request.op_id, ProgressKind::Clone, env);
     repo::clone(&git, &request.url, &dest, request.branch.as_deref(), opts).await?;
     remember(&state, &dest)

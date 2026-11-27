@@ -238,7 +238,7 @@ pub async fn github_publish(app: AppHandle, state: State<'_, AppState>, request:
     let created = client.create_repository(org, name, request.description.trim(), request.private).await?;
     remote::add(&git, &dir, remote_name, &created.clone_url).await?;
     let branch = git.run_text(&dir, &["symbolic-ref", "--short", "HEAD"]).await?.trim().to_string();
-    let env = crate::security::askpass::env_for(&account.host(), &account.login, &token);
+    let (env, _cred) = super::credentials_env(&state, &created.clone_url, Some(&account.id), "Publishing repository");
     let (opts, _g) = progress_options(&app, &state, &request.op_id, ProgressKind::Push, env);
     remote::push(&git, &dir, remote_name, &branch, true, ForceMode::None, opts).await?;
     Ok(created)

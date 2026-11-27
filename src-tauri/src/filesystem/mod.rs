@@ -1,5 +1,7 @@
 //! Integration with the desktop: file manager, external editors, browser.
 
+pub mod portal;
+
 use std::path::Path;
 use std::process::Stdio;
 
@@ -106,7 +108,8 @@ fn spawn_detached(program: &str, args: &[String]) -> AppResult<()> {
     let mut cmd = std::process::Command::new(program);
     cmd.args(args).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
     // Don't leak our askpass variables or snap-specific GTK paths into launched apps.
-    cmd.env_remove(crate::security::askpass::FLAG);
+    cmd.env_remove(crate::security::trampoline::ENV_SOCKET);
+    cmd.env_remove(crate::security::trampoline::ENV_TOKEN);
     let mut child = cmd.spawn().map_err(|e| AppError::io(format!("Could not start “{program}”: {e}")))?;
     // Reap the child in the background so it doesn't become a zombie.
     std::thread::spawn(move || {
@@ -120,6 +123,9 @@ pub fn open_in_editor(editor: &str, custom: &str, target: &Path) -> AppResult<()
     let target_s = target.to_string_lossy().to_string();
     match editor {
         "" | "system" => open_path(target),
+        // System "Open with" chooser through the desktop portal; reaches
+        // host-installed editors even from the snap sandbox.
+        "choose" => portal::open_file(target, true),
         "custom" => {
             let mut argv = split_command(custom)?;
             if argv.is_empty() {
@@ -158,6 +164,9 @@ pub fn open_path(path: &Path) -> AppResult<()> {
 
 /// Reveal a file in the file manager, falling back to opening its folder.
 pub fn reveal(path: &Path) -> AppResult<()> {
+    if portal::in_snap() && portal::open_directory(path).is_ok() {
+        return Ok(());
+    }
     if tauri_plugin_opener::reveal_item_in_dir(path).is_ok() {
         return Ok(());
     }

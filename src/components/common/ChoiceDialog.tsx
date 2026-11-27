@@ -56,7 +56,7 @@ function ChoiceDialog<T extends string>({ title, message, choices, onResult, onC
         )
       }
     >
-      <div className="selectable mb-1 leading-relaxed">{message}</div>
+      <div className="selectable mb-1 whitespace-pre-wrap break-words leading-relaxed">{message}</div>
       {stacked && (
         <div className="mt-3 flex flex-col gap-2">
           {choices.map((c) => (

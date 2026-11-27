@@ -35,6 +35,8 @@ pub enum ErrorKind {
     NoUpstream,
     /// Nothing to commit.
     NothingToCommit,
+    /// A commit hook failed.
+    HookFailed,
     /// The user cancelled the operation.
     Cancelled,
     /// Input validation failed.

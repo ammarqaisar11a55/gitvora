@@ -116,14 +116,29 @@ pub async fn discard(git: &Git, repo: &Path, items: &[DiscardItem], permanent: b
                 }
             }
         } else {
-            let paths: Vec<_> = to_trash.iter().map(|(_, p)| p.clone()).collect();
-            trash::delete_all(&paths).map_err(|e| {
-                AppError::new(
-                    ErrorKind::Io,
-                    "Could not move the discarded files to the trash. You can discard them permanently instead.",
-                )
-                .with_detail(e.to_string())
-            })?;
+            // Prefer the desktop Trash portal: it reaches the user's real trash
+            // even from inside the snap sandbox. Fall back to the trash crate.
+            let mut remaining = Vec::new();
+            for (_, p) in &to_trash {
+                if !crate::filesystem::portal::trash(p).unwrap_or(false) {
+                    remaining.push(p.clone());
+                }
+            }
+            if !remaining.is_empty() {
+                if crate::filesystem::portal::in_snap() {
+                    return Err(AppError::new(
+                        ErrorKind::Io,
+                        "Could not move the discarded files to the trash. You can discard them permanently instead.",
+                    ));
+                }
+                trash::delete_all(&remaining).map_err(|e| {
+                    AppError::new(
+                        ErrorKind::Io,
+                        "Could not move the discarded files to the trash. You can discard them permanently instead.",
+                    )
+                    .with_detail(e.to_string())
+                })?;
+            }
             result.trashed = to_trash.iter().map(|(n, _)| n.clone()).collect();
         }
     }
@@ -169,6 +184,28 @@ pub struct CommitRequest {
     /// Commit even when nothing is staged (only meaningful with `amend`).
     #[serde(default)]
     pub allow_empty: bool,
+    /// Skip pre-commit / commit-msg hooks (`--no-verify`). Only set after the
+    /// user explicitly chose to bypass a failing hook.
+    #[serde(default)]
+    pub no_verify: bool,
+}
+
+/// Names of commit hooks that are installed and executable.
+pub async fn active_commit_hooks(git: &Git, repo: &Path) -> Vec<String> {
+    let Ok(dir) = git.run_text(repo, &["rev-parse", "--git-path", "hooks"]).await else { return vec![] };
+    let dir = repo.join(dir.trim());
+    ["pre-commit", "prepare-commit-msg", "commit-msg"]
+        .iter()
+        .filter(|h| {
+            std::fs::metadata(dir.join(h))
+                .map(|m| {
+                    use std::os::unix::fs::PermissionsExt;
+                    m.is_file() && m.permissions().mode() & 0o111 != 0
+                })
+                .unwrap_or(false)
+        })
+        .map(|h| h.to_string())
+        .collect()
 }
 
 pub fn commit_message(summary: &str, description: Option<&str>) -> AppResult<String> {
@@ -195,14 +232,18 @@ pub async fn commit(git: &Git, repo: &Path, req: &CommitRequest) -> AppResult<St
     if req.allow_empty {
         args.push("--allow-empty");
     }
+    if req.no_verify {
+        args.push("--no-verify");
+    }
+    let hooks = active_commit_hooks(git, repo).await;
     git.run_with(repo, &args, RunOptions { stdin: Some(msg.into_bytes()), ..Default::default() }).await.map_err(|e| {
         let d = e.detail.clone().unwrap_or_default();
         if d.contains("Please tell me who you are") || d.contains("unable to auto-detect email") {
             AppError::invalid("Your Git name and email are not configured. Set them in Settings › Git.").with_detail(d)
         } else if d.contains("gpg failed") || d.contains("failed to sign") {
             AppError::new(ErrorKind::Git, "Signing the commit failed. Check your GPG/SSH signing configuration.").with_detail(d)
-        } else if d.contains("hook") && e.kind == ErrorKind::Git {
-            AppError::new(ErrorKind::Git, "A Git hook rejected the commit.").with_detail(d)
+        } else if e.kind == ErrorKind::Git && !hooks.is_empty() && !req.no_verify {
+            AppError::new(ErrorKind::HookFailed, format!("The {} hook stopped the commit.", hooks.join(" / "))).with_detail(d)
         } else {
             e
         }

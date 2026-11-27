@@ -11,6 +11,8 @@ import type {
   FileDiff,
   ForceMode,
   GlobalGitConfig,
+  LineAction,
+  TodoItem,
   PullStrategy,
   Remote,
   RepositoryEntry,
@@ -74,7 +76,13 @@ export const git = {
     }),
   ignore: (repo: string, pattern: string) => call<void>("git_ignore", { repo, pattern }),
 
-  commit: (repo: string, request: { summary: string; description?: string; amend: boolean; allowEmpty?: boolean }) =>
+  applyLines: (
+    repo: string,
+    request: { path: string; oldPath: string | null; kind: string; action: LineAction; hunkHeaders: string[]; lines: [number, number][]; ignoreWhitespace: boolean },
+  ) => call<void>("git_apply_lines", { repo, request }),
+  rebaseOnto: (repo: string, upstream: string) => call<void>("git_rebase_onto", { repo, upstream }),
+  rebaseInteractive: (repo: string, items: TodoItem[]) => call<void>("git_rebase_interactive", { repo, items }),
+  commit: (repo: string, request: { summary: string; description?: string; amend: boolean; allowEmpty?: boolean; noVerify?: boolean }) =>
     call<string>("git_commit", { repo, request }),
   undoCommit: (repo: string) => call<void>("git_undo_commit", { repo }),
   identity: (repo: string) => call<{ name: string | null; email: string | null }>("git_identity", { repo }),
@@ -143,4 +151,11 @@ export const git = {
   setConfig: (key: string, value: string, scope: "global" | "local", repo?: string) =>
     call<void>("git_config_set", { key, value, scope, repo }),
   configList: (repo?: string) => call<ConfigEntry[]>("git_config_list", { repo }),
+};
+
+export const credentials = {
+  respond: (id: number, response: { username?: string; password?: string; remember?: boolean; accept?: boolean } | null) =>
+    call<void>("trampoline_respond", { id, response }),
+  saved: () => call<string[]>("saved_credentials"),
+  remove: (key: string) => call<void>("remove_saved_credential", { key }),
 };

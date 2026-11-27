@@ -261,7 +261,7 @@ pub async fn git_branch_delete(
     branch::delete(&git, &dir, &name, force).await?;
     if let Some(r) = remote {
         let url = remote::get_url(&git, &dir, &r).await?.unwrap_or_default();
-        let env = credentials_env(&state, &url, None).await;
+        let (env, _cred) = credentials_env(&state, &url, None, "Deleting remote branch");
         branch::delete_remote(&git, &dir, &r, &name, env).await?;
     }
     Ok(())
@@ -272,7 +272,7 @@ pub async fn git_delete_remote_branch(state: State<'_, AppState>, repo: String, 
     let git = state.git()?;
     let dir = repo_path(&repo)?;
     let url = remote::get_url(&git, &dir, &remote).await?.unwrap_or_default();
-    let env = credentials_env(&state, &url, None).await;
+    let (env, _cred) = credentials_env(&state, &url, None, "Deleting remote branch");
     branch::delete_remote(&git, &dir, &remote, &name, env).await
 }
 
@@ -401,9 +401,9 @@ async fn remote_env(
     git: &crate::git::Git,
     dir: &std::path::Path,
     remote_name: &str,
-) -> AppResult<Vec<(std::ffi::OsString, std::ffi::OsString)>> {
+) -> AppResult<(Vec<(std::ffi::OsString, std::ffi::OsString)>, Option<crate::security::trampoline::TokenGuard>)> {
     let url = remote::get_url(git, dir, remote_name).await?.unwrap_or_default();
-    Ok(credentials_env(state, &url, None).await)
+    Ok(credentials_env(state, &url, None, &format!("Connecting to {remote_name}")))
 }
 
 #[tauri::command]
@@ -416,9 +416,9 @@ pub async fn git_fetch(
 ) -> AppResult<()> {
     let git = state.git()?;
     let dir = repo_path(&repo)?;
-    let env = match &remote {
+    let (env, _cred) = match &remote {
         Some(r) => remote_env(&state, &git, &dir, r).await?,
-        None => vec![],
+        None => credentials_env(&state, "", None, "Fetching all remotes"),
     };
     let (opts, _g) = progress_options(&app, &state, &op_id, ProgressKind::Fetch, env);
     remote::fetch(&git, &dir, remote.as_deref(), opts).await
@@ -436,7 +436,7 @@ pub async fn git_pull(
 ) -> AppResult<()> {
     let git = state.git()?;
     let dir = repo_path(&repo)?;
-    let env = remote_env(&state, &git, &dir, &remote).await?;
+    let (env, _cred) = remote_env(&state, &git, &dir, &remote).await?;
     let (opts, _g) = progress_options(&app, &state, &op_id, ProgressKind::Pull, env);
     remote::pull(&git, &dir, &remote, branch.as_deref(), strategy, opts).await
 }
@@ -455,7 +455,7 @@ pub async fn git_push(
 ) -> AppResult<()> {
     let git = state.git()?;
     let dir = repo_path(&repo)?;
-    let env = remote_env(&state, &git, &dir, &remote).await?;
+    let (env, _cred) = remote_env(&state, &git, &dir, &remote).await?;
     let (opts, _g) = progress_options(&app, &state, &op_id, ProgressKind::Push, env);
     remote::push(&git, &dir, &remote, &branch, set_upstream, force, opts).await
 }
@@ -531,7 +531,7 @@ pub async fn git_tag_push(
 ) -> AppResult<()> {
     let git = state.git()?;
     let dir = repo_path(&repo)?;
-    let env = remote_env(&state, &git, &dir, &remote).await?;
+    let (env, _cred) = remote_env(&state, &git, &dir, &remote).await?;
     let (opts, _g) = progress_options(&app, &state, &op_id, ProgressKind::Push, env);
     tag::push(&git, &dir, &remote, &name, opts).await
 }
@@ -540,7 +540,7 @@ pub async fn git_tag_push(
 pub async fn git_tag_delete_remote(state: State<'_, AppState>, repo: String, remote: String, name: String) -> AppResult<()> {
     let git = state.git()?;
     let dir = repo_path(&repo)?;
-    let env = remote_env(&state, &git, &dir, &remote).await?;
+    let (env, _cred) = remote_env(&state, &git, &dir, &remote).await?;
     tag::delete_remote(&git, &dir, &remote, &name, RunOptions { env, ..Default::default() }).await
 }
 
@@ -577,7 +577,8 @@ pub async fn git_worktree_prune(state: State<'_, AppState>, repo: String) -> App
 pub async fn git_submodule_update(app: AppHandle, state: State<'_, AppState>, repo: String, op_id: String) -> AppResult<()> {
     let git = state.git()?;
     let dir = repo_path(&repo)?;
-    let (opts, _g) = progress_options(&app, &state, &op_id, ProgressKind::Clone, vec![]);
+    let (env, _cred) = credentials_env(&state, "", None, "Updating submodules");
+    let (opts, _g) = progress_options(&app, &state, &op_id, ProgressKind::Clone, env);
     repo::update_submodules(&git, &dir, opts).await
 }
 
@@ -640,4 +641,31 @@ pub async fn git_config_set(
 #[tauri::command]
 pub async fn git_config_list(state: State<'_, AppState>, repo: Option<String>) -> AppResult<Vec<config::ConfigEntry>> {
     config::list(&state.git()?, &config_cwd(repo.as_deref())).await
+}
+
+// ---------------------------------------------------------------- partial staging & history editing
+
+/// Stage, unstage or discard individual lines of a file.
+#[tauri::command]
+pub async fn git_apply_lines(
+    state: State<'_, AppState>,
+    repo: String,
+    request: crate::git::patch::LineSelectionRequest,
+) -> AppResult<()> {
+    crate::git::patch::apply_selection(&state.git()?, &repo_path(&repo)?, &request).await
+}
+
+#[tauri::command]
+pub async fn git_rebase_onto(state: State<'_, AppState>, repo: String, upstream: String) -> AppResult<()> {
+    crate::git::rebase::rebase_onto(&state.git()?, &repo_path(&repo)?, &upstream).await
+}
+
+/// Interactive rebase with a todo list prepared in the UI (oldest commit first).
+#[tauri::command]
+pub async fn git_rebase_interactive(
+    state: State<'_, AppState>,
+    repo: String,
+    items: Vec<crate::git::rebase::TodoItem>,
+) -> AppResult<()> {
+    crate::git::rebase::interactive(&state.git()?, &repo_path(&repo)?, &items).await
 }
