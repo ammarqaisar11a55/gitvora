@@ -31,6 +31,13 @@ pub async fn open_folder(path: String) -> AppResult<()> {
     filesystem::open_path(&repo_path(&path)?)
 }
 
+/// Open a file inside a repository with the desktop's default application.
+#[tauri::command]
+pub async fn open_file(repo: String, path: String) -> AppResult<()> {
+    crate::git::validate::relative_path(&path)?;
+    filesystem::open_path(&repo_path(&repo)?.join(path))
+}
+
 #[tauri::command]
 pub async fn reveal_file(repo: String, path: String) -> AppResult<()> {
     crate::git::validate::relative_path(&path)?;

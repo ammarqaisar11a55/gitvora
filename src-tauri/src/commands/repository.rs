@@ -242,3 +242,27 @@ pub async fn repo_info(state: State<'_, AppState>, repo: String) -> AppResult<Re
         has_hooks,
     })
 }
+
+/// Contents of the repository's top-level `.gitignore` (empty if missing).
+#[tauri::command]
+pub async fn repo_read_gitignore(repo: String) -> AppResult<String> {
+    let path = repo_path(&repo)?.join(".gitignore");
+    Ok(std::fs::read_to_string(path).unwrap_or_default())
+}
+
+#[tauri::command]
+pub async fn repo_write_gitignore(repo: String, content: String) -> AppResult<()> {
+    let path = repo_path(&repo)?.join(".gitignore");
+    if content.trim().is_empty() {
+        if path.exists() {
+            std::fs::write(&path, "")?;
+        }
+        return Ok(());
+    }
+    let mut c = content;
+    if !c.ends_with('\n') {
+        c.push('\n');
+    }
+    std::fs::write(path, c)?;
+    Ok(())
+}

@@ -79,6 +79,8 @@ pub fn run() {
             commands::repository::repo_cancel_operation,
             commands::repository::repo_scan,
             commands::repository::repo_info,
+            commands::repository::repo_read_gitignore,
+            commands::repository::repo_write_gitignore,
             // git
             commands::git::git_status,
             commands::git::git_working_diff,
@@ -159,6 +161,7 @@ pub fn run() {
             commands::system::open_in_editor,
             commands::system::open_folder,
             commands::system::reveal_file,
+            commands::system::open_file,
             commands::system::open_external_url,
             commands::system::path_exists,
             commands::system::default_clone_dir,
