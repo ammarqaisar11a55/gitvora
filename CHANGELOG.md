@@ -6,30 +6,6 @@ All notable changes to Gitvora are documented here. The format follows
 
 ## [Unreleased]
 
-### Added
-- Line and hunk staging, unstaging and discarding: select lines by clicking or
-  dragging over the diff gutter, or click a hunk header.
-- History editing: reorder, reword, squash, fixup and drop commits, plus rebase
-  onto another branch.
-- Credential trampoline: Gitvora is Git's askpass and credential helper and
-  prompts for usernames, passwords, tokens, SSH passphrases and unknown SSH
-  host keys. Credentials can be saved in the keyring and managed in Settings.
-- "Commit without hooks" when a commit hook fails, showing the hook output.
-- Desktop portal integration: discarded files go to the real trash and the
-  system "Open with" chooser can be used as the external editor (the default
-  in the snap).
-
-### Changed
-- Release workflow builds `.deb`, `.rpm`, AppImage and portable `.tar.gz`
-  packages for amd64 and arm64, test-installs them on Ubuntu, Debian and
-  Fedora, and drafts GitHub releases from version tags. Snap builds are now
-  manual only.
-- Network operations use the trampoline instead of passing tokens through
-  environment variables.
-
-### Fixed
-- The snap no longer warns about an unreadable `/etc/gitconfig`.
-
 ## [0.1.0] - 2026-11-27
 
 ### Added
@@ -62,4 +38,20 @@ All notable changes to Gitvora are documented here. The format follows
   keyboard shortcuts, diagnostics, logs, cache and update checks.
 - Custom title bar with application menu, drag-and-drop to add repositories,
   onboarding flow.
-- Strictly confined Snap package (core26) and CI workflows.
+- Line and hunk staging, unstaging and discarding: select lines by clicking or
+  dragging over the diff gutter, or click a hunk header.
+- History editing: reorder, reword, squash, fixup and drop commits, plus rebase
+  onto another branch.
+- Credential trampoline: Gitvora is Git's askpass and credential helper and
+  prompts for usernames, passwords, tokens, SSH passphrases and unknown SSH
+  host keys. Credentials can be saved in the keyring and managed in Settings.
+- "Commit without hooks" when a commit hook fails, showing the hook output.
+- Desktop portal integration: discarded files go to the real trash and the
+  system "Open with" chooser can be used as the external editor (the default
+  in the snap).
+
+### Packages
+- `.deb` (Ubuntu, Debian, Mint, Pop!_OS, Zorin), `.rpm` (Fedora, RHEL,
+  openSUSE), AppImage and portable `.tar.gz` builds for x86_64 and aarch64,
+  test-installed on Ubuntu 22.04 and 24.04, Debian 12 and Fedora 42.
+- A strictly confined Snap package (core26) is prepared but not published yet.
