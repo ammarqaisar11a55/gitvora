@@ -1,10 +1,14 @@
 name: Website
 
-# Publishes website/ to GitHub Pages. Requires Pages to be enabled with
-# "GitHub Actions" as the source (Settings > Pages). Runs only when started
-# manually until then; add a push trigger on website/** once Pages is live.
+# Publishes website/ to GitHub Pages (https://ammarqaisar11a55.github.io/gitvora/)
+# whenever the site changes on main, or when started manually.
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "website/**"
+      - ".github/workflows/website.yml"
   workflow_dispatch:
 
 permissions:

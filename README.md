@@ -6,6 +6,8 @@
 
 <p align="center"><strong>Git, without the guesswork.</strong><br>A free, open-source desktop Git client for Linux.</p>
 
+<p align="center"><a href="https://ammarqaisar11a55.github.io/gitvora/"><strong>Website</strong></a> &nbsp;&middot;&nbsp; <a href="https://github.com/ammarqaisar11a55/gitvora/releases/latest"><strong>Download</strong></a> &nbsp;&middot;&nbsp; <a href="INSTALLATION.md"><strong>Install guide</strong></a></p>
+
 <p align="center">
   <a href="https://github.com/ammarqaisar11a55/gitvora/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/ammarqaisar11a55/gitvora?color=5641d6"></a>
   <a href="https://github.com/ammarqaisar11a55/gitvora/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/ammarqaisar11a55/gitvora/actions/workflows/ci.yml/badge.svg"></a>
