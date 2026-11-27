@@ -102,6 +102,7 @@ export function buildAppMenu(): AppMenu[] {
         sep,
         cmd("branch.compare", "Compare to branch"),
         cmd("branch.merge", "Merge into current branch…"),
+        cmd("branch.rebase", "Rebase current branch…"),
         { label: "Squash and merge into current branch…", disabled: !hasRepo || !repo.status?.branch, onClick: () => void import("@/store/commands").then((m) => m.openMerge(true)) },
         sep,
         cmd("branch.pullRequest", "Create pull request"),

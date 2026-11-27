@@ -23,6 +23,9 @@ export const openRenameBranch = (name?: string) =>
 export const openDeleteBranch = (name?: string) =>
   lazyDialog(() => import("@/components/branches/BranchDialogs"), "DeleteBranchDialog", { name })();
 export const openMerge = (squash = false) => lazyDialog(() => import("@/components/branches/MergeDialog"), "MergeDialog", { squash })();
+export const openRebase = () => lazyDialog(() => import("@/components/branches/MergeDialog"), "MergeDialog", { mode: "rebase" })();
+export const openInteractiveRebase = (fromSha: string, preset?: { sha: string; action: string }) =>
+  lazyDialog(() => import("@/components/history/InteractiveRebaseDialog"), "InteractiveRebaseDialog", { fromSha, preset })();
 export const openPullRequest = () => lazyDialog(() => import("@/components/dialogs/PullRequestDialogs"), "CreatePullRequestDialog")();
 export const openPublish = lazyDialog(() => import("@/components/dialogs/PublishRepositoryDialog"), "PublishRepositoryDialog");
 export const openRepoSettings = (tab?: string) =>
@@ -89,6 +92,7 @@ export const COMMANDS: Record<string, CommandDef> = {
     },
     enabled: hasRepo,
   },
+  "branch.rebase": { run: () => openRebase(), enabled: () => hasRepo() && !!useRepo.getState().status?.branch },
   "branch.pullRequest": { run: () => openPullRequest(), enabled: () => hasRepo() && !!useRepo.getState().status?.branch },
   "changes.commit": { run: () => void window.dispatchEvent(new CustomEvent("gitvora:commit")), enabled: hasRepo },
   "changes.stageAll": { run: () => actions.stageAll(), enabled: hasRepo },

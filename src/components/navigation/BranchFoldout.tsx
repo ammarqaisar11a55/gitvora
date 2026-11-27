@@ -86,6 +86,7 @@ function BranchList() {
       { label: "Copy branch name", onClick: () => void actions.copyText(b.isRemote ? b.name.split("/").slice(1).join("/") : b.name, "Branch name copied") },
       { separator: true },
       { label: `Merge into ${current ?? "current branch"}`, disabled: b.isCurrent || !current, onClick: () => (setFoldout(null), void actions.mergeBranch(b.name)) },
+      { label: `Rebase ${current ?? "current branch"} onto this branch`, disabled: b.isCurrent || !current, onClick: () => (setFoldout(null), void actions.rebaseOnto(b.name)) },
       {
         label: "Compare to current branch",
         disabled: b.isCurrent,

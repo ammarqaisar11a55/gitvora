@@ -24,6 +24,7 @@ export const SHORTCUTS: ShortcutDef[] = [
   { id: "branch.rename", label: "Rename branch", defaultKeys: "Mod+Shift+R", group: "Branch" },
   { id: "branch.delete", label: "Delete branch", defaultKeys: "Mod+Shift+D", group: "Branch" },
   { id: "branch.merge", label: "Merge into current branch", defaultKeys: "Mod+Shift+M", group: "Branch" },
+  { id: "branch.rebase", label: "Rebase current branch", defaultKeys: "Mod+Shift+E", group: "Branch" },
   { id: "branch.compare", label: "Compare branches", defaultKeys: "Mod+Shift+B", group: "Branch" },
   { id: "branch.pullRequest", label: "Create pull request", defaultKeys: "Mod+Alt+R", group: "Branch" },
   { id: "changes.commit", label: "Commit staged changes", defaultKeys: "Mod+Enter", group: "Changes" },

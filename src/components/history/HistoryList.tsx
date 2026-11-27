@@ -5,7 +5,7 @@ import clsx from "clsx";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
 import * as actions from "@/store/actions";
-import { openCreateBranch, openCreateTag } from "@/store/commands";
+import { openCreateBranch, openCreateTag, openInteractiveRebase } from "@/store/commands";
 import { Avatar } from "@/components/common/Avatar";
 import { FilterInput } from "@/components/common/FilterInput";
 import { showContextMenu } from "@/components/common/ContextMenu";
@@ -18,6 +18,7 @@ const ROW = 50;
 
 export function HistoryList() {
   const commits = useRepo((s) => s.commits);
+  const compare = useRepo((s) => s.compare);
   const loading = useRepo((s) => s.historyLoading);
   const done = useRepo((s) => s.historyDone);
   const selected = useRepo((s) => s.selectedCommit);
@@ -76,6 +77,15 @@ export function HistoryList() {
       { label: "Undo commit…", hidden: !isHead, disabled: c.parents.length > 1, onClick: () => void actions.undoLastCommit() },
       { label: `Reset ${status?.branch ?? "branch"} to this commit…`, hidden: isHead, disabled: !status?.branch, onClick: () => void actions.resetToCommit(c.sha, c.shortSha) },
       { label: "Check out commit…", onClick: () => void actions.checkoutCommit(c.sha, c.shortSha) },
+      { separator: true },
+      { label: "Reword…", disabled: !!compare || c.parents.length > 1, onClick: () => void openInteractiveRebase(c.sha, { sha: c.sha, action: "reword" }) },
+      {
+        label: "Squash into previous commit…",
+        disabled: !!compare || !!search || c.parents.length !== 1 || commits[commits.indexOf(c) + 1]?.sha !== c.parents[0],
+        onClick: () => void openInteractiveRebase(commits[commits.indexOf(c) + 1].sha, { sha: c.sha, action: "squash" }),
+      },
+      { label: "Drop commit…", disabled: !!compare || c.parents.length > 1, onClick: () => void openInteractiveRebase(c.sha, { sha: c.sha, action: "drop" }) },
+      { label: "Edit history from here…", disabled: !!compare || c.parents.length > 1, onClick: () => void openInteractiveRebase(c.sha) },
       { separator: true },
       { label: "Revert changes in commit…", onClick: () => void actions.revertCommit(c.sha, c.summary) },
       { label: `Cherry-pick onto ${status?.branch ?? "current branch"}`, disabled: isHead, onClick: () => void actions.cherryPick([c.sha]) },

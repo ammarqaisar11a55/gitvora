@@ -7,7 +7,8 @@ import { git } from "@/services/git";
 import * as actions from "@/store/actions";
 import type { Branch } from "@/types";
 
-export function MergeDialog({ onClose, squash: initialSquash }: { onClose: () => void; squash?: boolean }) {
+export function MergeDialog({ onClose, squash: initialSquash, mode = "merge" }: { onClose: () => void; squash?: boolean; mode?: "merge" | "rebase" }) {
+  const rebase = mode === "rebase";
   const repo = useRepo((s) => s.path)!;
   const branches = useRepo((s) => s.branches);
   const status = useRepo((s) => s.status);
@@ -32,9 +33,10 @@ export function MergeDialog({ onClose, squash: initialSquash }: { onClose: () =>
   }, [repo, selected]);
 
   const incoming = counts?.[1] ?? 0;
+  const outgoing = counts?.[0] ?? 0;
   return (
     <Dialog
-      title={<>{squash ? "Squash and merge" : "Merge"} into <code>{current}</code></>}
+      title={rebase ? <>Rebase <code>{current}</code></> : <>{squash ? "Squash and merge" : "Merge"} into <code>{current}</code></>}
       onClose={onClose}
       width={480}
       busy={busy}
@@ -43,19 +45,22 @@ export function MergeDialog({ onClose, squash: initialSquash }: { onClose: () =>
         if (!selected || incoming === 0) return;
         setBusy(true);
         onClose();
-        await actions.mergeBranch(selected.name, squash);
+        if (rebase) await actions.rebaseOnto(selected.name);
+        else await actions.mergeBranch(selected.name, squash);
       }}
       footer={
         <>
-          <label className="mr-auto flex items-center gap-2">
-            <input type="checkbox" checked={squash} onChange={(e) => setSquash(e.target.checked)} className="accent-[var(--c-accent)]" />
-            Squash commits
-          </label>
+          {!rebase && (
+            <label className="mr-auto flex items-center gap-2">
+              <input type="checkbox" checked={squash} onChange={(e) => setSquash(e.target.checked)} className="accent-[var(--c-accent)]" />
+              Squash commits
+            </label>
+          )}
           <button type="button" className="btn" onClick={onClose}>
             Cancel
           </button>
           <button type="submit" className="btn btn-primary" disabled={!selected || busy || incoming === 0}>
-            {selected ? `${squash ? "Squash and merge" : "Merge"} ${selected.name} into ${current}` : "Choose a branch"}
+            {!selected ? "Choose a branch" : rebase ? `Rebase ${current} onto ${selected.name}` : `${squash ? "Squash and merge" : "Merge"} ${selected.name} into ${current}`}
           </button>
         </>
       }
@@ -81,7 +86,9 @@ export function MergeDialog({ onClose, squash: initialSquash }: { onClose: () =>
                 ? "Checking…"
                 : incoming === 0
                   ? `This branch is already up to date with ${selected.name}.`
-                  : `This will ${squash ? "squash" : "merge"} ${incoming} commit${incoming === 1 ? "" : "s"} from ${selected.name} into ${current}.`}
+                  : rebase
+                    ? `This will replay ${outgoing} commit${outgoing === 1 ? "" : "s"} from ${current} on top of ${incoming} new commit${incoming === 1 ? "" : "s"} from ${selected.name}. Rewritten commits that were already pushed will need a force push.`
+                    : `This will ${squash ? "squash" : "merge"} ${incoming} commit${incoming === 1 ? "" : "s"} from ${selected.name} into ${current}.`}
             </div>
           )
         }
